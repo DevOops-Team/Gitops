@@ -4,12 +4,12 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: monitoring
 resources:
-- https://github.com/DevOops-Team/Monitoring//deploy/monitoring-cluster/classifier?ref=v1.51.1
+- https://github.com/DevOops-Team/Monitoring//deploy/monitoring-cluster/classifier?ref=v1.55.0
 images:
-- digest: sha256:867952d9a6e428418ccbc1c4c66541b4eeae6eb3405d9bb6192cc616e86c2f57
+- digest: sha256:8b9a37333d515c47006950c38b9d93b99b2964ef3344c92b7cf3cd6b0af37cd2
   name: ghcr.io/devoops-team/classifier
   newName: ghcr.io/devoops-team/classifier
-  newTag: 1.50.0
+  newTag: 1.55.0
 # GHCR 패키지가 비공개라 pull secret이 필요하다. Secret ghcr-pull은 Git에 없다(관리 클러스터 platform의 것을 복사해 넣음, Monitoring deploy/README.md)
 # GPU 노드 소실 · 사이트 신호도 받는다(GPU-220). 코드 기본값은 xid,pod_exit. 복구 컨트롤러가 실행 모드라 실제로 옮겨진다:
 #  node_lost(Monitoring v1.32.0) = GPU 노드가 1분 넘게 NotReady이거나 사라지면 그 노드 작업을 isolate_migrate
