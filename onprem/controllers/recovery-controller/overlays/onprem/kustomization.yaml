@@ -8,7 +8,12 @@ configMapGenerator:
   - config.json
   name: recovery-controller-config
   namespace: platform
+- name: recovery-worker-stop-config
+  namespace: platform
+  files:
+  - build_worker_stop_config.py
 patches:
+- path: worker-stop.patch.yaml
 - patch: |-
     apiVersion: apps/v1
     kind: Deployment
@@ -18,7 +23,7 @@ patches:
       template:
         metadata:
           annotations:
-            devoops/config-sha256: 6e0e5f179a95fd7ad549a7fcf8c7e328058bdcb753d6ae3f0fd265b1188ea062
+            devoops/config-sha256: 0c1170538a2c854c3da8c09cbf0db41b831e1ecc0ea5af9a1210f3914391e7a0
   target:
     group: apps
     kind: Deployment
@@ -39,3 +44,4 @@ images:
   name: ghcr.io/devoops-team/recovery-controller
   newName: ghcr.io/devoops-team/recovery-controller
   newTag: 2.14.0
+

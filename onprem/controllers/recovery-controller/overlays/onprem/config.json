@@ -48,5 +48,8 @@
     "progress_producers": [
       "training"
     ]
+  },
+  "worker_stop_input": {
+    "enabled": true
   }
 }

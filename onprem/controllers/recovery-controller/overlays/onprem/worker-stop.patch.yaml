@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recovery-controller
+  namespace: platform
+spec:
+  template:
+    spec:
+      initContainers:
+      - name: worker-stop-config
+        image: ghcr.io/devoops-team/recovery-controller
+        command: [python, /etc/worker-stop-config/build_worker_stop_config.py]
+        args:
+        - /etc/recovery-template/config.json
+        - /var/run/worker-stop
+        - /etc/recovery/config.json
+        securityContext:
+          runAsUser: 10001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 64Mi}
+        volumeMounts:
+        - {name: config, mountPath: /etc/recovery}
+        - {name: recovery-template, mountPath: /etc/recovery-template, readOnly: true}
+        - {name: worker-stop-config, mountPath: /etc/worker-stop-config, readOnly: true}
+        - {name: worker-stop-a, mountPath: /var/run/worker-stop/eks-a, readOnly: true}
+        - {name: worker-stop-b, mountPath: /var/run/worker-stop/eks-b, readOnly: true}
+      containers:
+      - name: controller
+        volumeMounts:
+        - {name: worker-stop-a, mountPath: /var/run/worker-stop/eks-a, readOnly: true}
+        - {name: worker-stop-b, mountPath: /var/run/worker-stop/eks-b, readOnly: true}
+      volumes:
+      - name: config
+        configMap: null
+        emptyDir: {medium: Memory, sizeLimit: 1Mi}
+      - name: recovery-template
+        configMap: {name: recovery-controller-config}
+      - name: worker-stop-config
+        configMap: {name: recovery-worker-stop-config}
+      - name: worker-stop-a
+        secret:
+          secretName: recovery-worker-stop-eks-a
+          defaultMode: 0440
+          items:
+          - {key: server, path: server}
+          - {key: ca.crt, path: ca.crt}
+          - {key: token, path: token}
+      - name: worker-stop-b
+        secret:
+          secretName: recovery-worker-stop-eks-b
+          defaultMode: 0440
+          items:
+          - {key: server, path: server}
+          - {key: ca.crt, path: ca.crt}
+          - {key: token, path: token}
