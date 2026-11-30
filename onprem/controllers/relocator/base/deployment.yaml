@@ -85,6 +85,9 @@ spec:
         # 워커 API가 끊겼을 때 EC2 상태를 옛 실행 종료 증거로 쓴다 (ec2_evidence.py). IAM은 DescribeInstances까지 있다.
         # 켜려면 describe와 함께 EC2_CLUSTERS · EC2_NODEGROUPS(실제 EKS · 노드그룹 이름)를 넣는다
         - {name: EC2_EVIDENCE, value: "off"}
+        # 워커 API가 끊겼을 때 복구 컨트롤러가 붙인 자기 펜싱 확인(devoops/self-fence-verified)을 종료 증거로 받는다 (GPU-279).
+        # 주석은 컨트롤러 config.json self_fence_input이 켜졌을 때만 붙는다
+        - {name: SELF_FENCE_EVIDENCE, value: "on"}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
