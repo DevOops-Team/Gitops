@@ -18,7 +18,8 @@ key 이름은 Monitoring main `scripts/create-secrets.sh`와 현재 GHCR 계약�
 KV 값은 기존 Secret data를 base64 디코딩한 문자열 그대로다. GHCR도 `.dockerconfigjson`에
 JSON **문자열 전체**를 넣으며 `auths`를 최상위로 펼치거나 다시 base64 인코딩하지 않는다.
 
-제외: `loki-s3-cert`, `mimir-s3-cert`, `tempo-s3-cert`(Roles Anywhere 인증서/개인키와 회전 절차),
+후속 인계: `loki-s3-cert`, `mimir-s3-cert`, `tempo-s3-cert`(아래 보관 인계 계약 참조).
+제외:
 `kube-system/argocd-manager-token`(원격 접속 토큰), `sh.helm.release.*`(Helm 이력).
 Vault 서버/DB 계정 발급/비밀번호 교체/기존 모니터링 워크로드 변경은 추가하지 않는다.
 
@@ -129,9 +130,32 @@ kubectl --context "$MONITORING_CONTEXT" -n monitoring get events --field-selecto
   Vault만 살아야 복구할 수 있는 순환 의존으로 만들지 않는다.
 - 문제 시 대상별 VSS 동기화를 중단하고 보호된 백업과 비교해 복원한다. VSS 삭제만으로
   값이 이전 버전으로 복원되는 것은 아니며 기존 Secret/Helm 이력을 삭제하지 않는다.
-- `loki/mimir/tempo-s3-cert`는 이번에 인계하지 않는다. 인증서 발급·만료·교체 담당과 별도 설계한다.
+- `loki/mimir/tempo-s3-cert`는 기존 네 개 인계 뒤 별도 PR로 진행한다. 자동 갱신은 범위 밖이다.
 
 ## 로컬 검증
 
 `python tools/vault/validate.py`: 공식 chart 1.6.0 CRD schema·원격 destination·인증 mount 분리·
 동기화 대상·TokenReview 범위·수동 인계 조건을 검사한다. 실제 Vault 로그인·원격 클러스터는 호출하지 않는다.
+
+## 11/29 조회 결과와 S3 인증서 후속 계약 (2026-11-30)
+
+담당자 보고: VSO/연결/네 VaultAuth는 valid, 네 VSS는 객체가 없고 대상 앱은 OutOfSync/Missing이다.
+따라서 기존 네 Secret의 Vault 인계가 완료된 상태가 아니다. 위 표의 키 이름은 요청과 일치한다.
+Vault의 실제 값 일치는 미확인이므로 담당자와 시간 합의 후 전체 키/값 해시를 비교하고 하나씩 Sync한다.
+인증서 PR을 기다릴 필요 없이 기존 네 앱부터 인계할 수 있다.
+
+추가 세 인증서는 IaC `playbooks/vault/configure-monitoring-s3-cert-access.yml`에서
+정확한 경로 read 정책과 role을 준비한다. 이 파일은 실행 전이며 Vault 값은 넣지 않았다.
+
+| 기존 Secret / KV 경로(mount devoops) | SA / VaultAuth / VSS 권장 이름 | auth/monitoring role / policy |
+|---|---|---|
+| tempo-s3-cert / onprem/monitoring/tempo-s3-cert | tempo-s3-cert-sync | monitoring-tempo-s3-cert-sync / monitoring-tempo-s3-cert-read |
+| loki-s3-cert / onprem/monitoring/loki-s3-cert | loki-s3-cert-sync | monitoring-loki-s3-cert-sync / monitoring-loki-s3-cert-read |
+| mimir-s3-cert / onprem/monitoring/mimir-s3-cert | mimir-s3-cert-sync | monitoring-mimir-s3-cert-sync / monitoring-mimir-s3-cert-read |
+
+각 KV key는 `client.pem`, `client.key`이며 원본 PEM 문자열을 그대로 보관한다.
+태림 담당 후속 PR에서 SA/VaultAuth/VSS 및 TokenReview binding의 세 SA를 추가한다.
+기존 네 개 성공 후 Tempo → Loki → Mimir 순으로, create:false와 기존 Secret type/key 유지,
+자동 재시작 없이 수동 Sync한다. 대상 Secret이 없으면 VSS 적용 전에 원본으로 준비한다.
+파일 보유 담당자가 승인된 Vault 세션에서 CAS=0으로 등록하고 전후 해시와 S3 접근을 확인한다.
+VSO read role에는 KV 쓰기 권한이 없다. 비밀파일 전달이나 인증서 자동 갱신은 이번 변경에 포함하지 않는다.
