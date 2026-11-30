@@ -1,4 +1,4 @@
-# EKS 워커 Kueue v0.20.8 — 공식 Helm 차트 oci://registry.k8s.io/kueue/charts/kueue 의 values (모든 EKS 공통)
+# EKS 워커 Kueue v0.20.4 — 공식 Helm 차트 oci://registry.k8s.io/kueue/charts/kueue 의 values (모든 EKS 공통)
 # MultiKueue가 관리 클러스터에서 복사본을 넣으면 이 Kueue가 쿼터를 잡고 JobSet을 실행한다.
 # dispatcherName · MAP · workerLostTimeout은 관리 클러스터 전용이라 없다.
 controllerManager:

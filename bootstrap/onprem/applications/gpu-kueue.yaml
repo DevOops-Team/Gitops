@@ -29,7 +29,7 @@ spec:
   # 공식 Helm 차트 (OCI). 저장소 등록은 bootstrap/onprem/repositories.yaml
   - repoURL: registry.k8s.io/kueue/charts
     chart: kueue
-    targetRevision: 0.20.8
+    targetRevision: 0.20.4
     helm:
       releaseName: kueue
       valueFiles:
