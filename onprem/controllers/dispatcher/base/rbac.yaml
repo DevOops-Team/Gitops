@@ -13,6 +13,9 @@ rules:
 - apiGroups: [kueue.x-k8s.io]
   resources: [multikueueclusters]
   verbs: [get, list, watch, patch]          # patch: 펜싱 확인 어노테이션 (GPU-125 ack_fenced)
+- apiGroups: [kueue.x-k8s.io]
+  resources: [clusterqueues, localqueues]
+  verbs: [get, list]                        # 쿼터 예약: 남은 쿼터 계산 · Workload→ClusterQueue 연결 (ADR-41, GPU-313)
 - apiGroups: [jobset.x-k8s.io]
   resources: [jobsets]
   verbs: [get]
