@@ -45,7 +45,7 @@ def main():
                     schemas[(crd['spec']['names']['kind'], entry['name'])] = entry['schema']['openAPIV3Schema']
 
     docs = []
-    for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'ghcr-pull']:
+    for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'recovery-worker-stop', 'ghcr-pull']:
         docs.extend(build(f'onprem/platform/vault/{path}'))
     for path in ['connections', 'alertmanager', 'grafana', 'postgres-exporter', 'ghcr-pull',
                  'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert']:
@@ -122,11 +122,37 @@ def main():
     assert {d['name'] for d in project['spec']['destinations']} == {'monitoring'}
     assert {d['namespace'] for d in project['spec']['destinations']} == {
         'monitoring', 'vault-secrets-operator-system'}
-    assert count == 37
+    stop_targets = {'recovery-worker-stop-eks-a', 'recovery-worker-stop-eks-b'}
+    stop_syncs = [d for d in docs if d['kind'] == 'VaultStaticSecret'
+                  and d['spec']['destination']['name'] in stop_targets]
+    assert {d['spec']['destination']['name'] for d in stop_syncs} == stop_targets
+    assert len(stop_syncs) == 2
+    for target in stop_syncs:
+        spec = target['spec']
+        account = spec['destination']['name'] + '-sync'
+        assert target['metadata']['namespace'] == 'platform'
+        assert spec['vaultAuthRef'] == account and spec['refreshAfter'] == '60s'
+        assert 'type' not in spec['destination'] and not spec['destination'].get('overwrite', False)
+        match = [d for d in docs if d['kind'] == 'VaultAuth' and d['metadata']['name'] == account]
+        assert len(match) == 1 and match[0]['metadata']['namespace'] == 'platform'
+        assert match[0]['spec'] == {
+            'vaultConnectionRef': 'vault-vm', 'method': 'kubernetes', 'mount': 'onprem',
+            'kubernetes': {'role': account, 'serviceAccount': account}}
+    binding = next(d for d in docs if d['kind'] == 'ClusterRoleBinding'
+                   and d['metadata']['name'] == 'vault-recovery-worker-stop-tokenreview')
+    assert binding['roleRef']['name'] == 'vault-recovery-worker-stop-tokenreview'
+    assert {s['name'] for s in binding['subjects']} == {name + '-sync' for name in stop_targets}
+    assert all(s['kind'] == 'ServiceAccount' and s['namespace'] == 'platform' for s in binding['subjects'])
+    assert count == 41
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]
-    assert len(apps) == 16
+    assert len(apps) == 17
+    stop_app = next(a for a in apps if a['metadata']['name'] == 'gpu-vault-recovery-worker-stop')
+    assert stop_app['spec']['destination'] == {'server': 'https://kubernetes.default.svc', 'namespace': 'platform'}
+    assert stop_app['spec']['source']['targetRevision'] == 'main'
+    assert stop_app['spec']['source']['path'] == 'onprem/platform/vault/recovery-worker-stop'
+    assert 'FailOnSharedResource=true' in stop_app['spec']['syncPolicy']['syncOptions']
     for application in apps:
         assert 'automated' not in application['spec'].get('syncPolicy', {})
         assert not application['metadata'].get('finalizers')

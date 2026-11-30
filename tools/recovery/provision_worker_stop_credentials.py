@@ -24,6 +24,17 @@ def server(context):
     return value
 
 
+def require_direct_writer(context):
+    resources = kubectl(context, ['api-resources', '--api-group=secrets.hashicorp.com', '-o', 'name'])
+    if 'vaultstaticsecrets.secrets.hashicorp.com' not in resources.splitlines():
+        return
+    managed = json.loads(kubectl(context, ['-n', 'platform', 'get', 'vaultstaticsecrets.secrets.hashicorp.com',
+                                          '-o', 'json']))['items']
+    targets = {'recovery-worker-stop-eks-a', 'recovery-worker-stop-eks-b'}
+    if any(item['spec']['destination']['name'] in targets for item in managed):
+        raise SystemExit('Worker stop credentials are managed by VSO; update Vault instead of the manager Secret')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manager-context', required=True)
@@ -35,6 +46,7 @@ def main():
                  for cluster in ('eks-a', 'eks-b')}
     if len({server(manager), *endpoints.values()}) != 3:
         raise SystemExit('Manager, eks-a and eks-b must target three distinct APIs')
+    require_direct_writer(manager)
     credentials = []
     for cluster in ('eks-a', 'eks-b'):
         context = getattr(args, cluster.replace('-', '_') + '_context')
@@ -83,6 +95,7 @@ def main():
                                 type='Opaque', data={'token': data['token'], 'ca.crt': data['ca.crt'],
                                 'server': base64.b64encode(endpoints[cluster].encode()).decode()}))
     # Both worker credentials must pass before changing either manager Secret.
+    require_direct_writer(manager)
     for credential in credentials:
         kubectl(manager, ['apply', '-f', '-'], credential)
         print(credential['metadata']['name'] + ': registered; values not printed')
