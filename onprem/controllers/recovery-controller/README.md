@@ -51,3 +51,55 @@ execute 설정과 checksum을 함께 반영한다. 실제 적용 전에 원본 J
 ## Secret: platform/recovery-controller-aws
 
 키는 relocator와 같다 (`client.pem` · `client.key` · `trust_anchor_arn` · `profile_arn` · `role_arn`). `../relocator/README.md`를 본다. 역할·profile은 IaC `output base -- workloads`의 recovery, 인증서 CN은 `devoops-prod-recovery`다. 개인 키와 인증서는 Git에 넣지 않는다.
+
+
+## GPU-318 워커 종료 조회 활성화
+
+온프레 템플릿에 `worker_stop_input.enabled: true`를 설정했다. `workers`의 실제 API 주소는
+초기화 컨테이너 `worker-stop-config`가 아래 Secret에서 읽어 `/etc/recovery/config.json`에 채운다.
+따라서 ConfigMap의 config.json은 **템플릿**이며 단독으로 컨트롤러에 전달하지 않는다.
+토큰 값은 최종 JSON에도 들어가지 않고 파일 경로만 남는다. base의 안전한 기본값은 유지한다.
+
+| 관리 클러스터 Secret (platform) | 필수 key | 컨트롤러 파일 경로 |
+|---|---|---|
+| recovery-worker-stop-eks-a | server, ca.crt, token | /var/run/worker-stop/eks-a/{server,ca.crt,token} |
+| recovery-worker-stop-eks-b | server, ca.crt, token | /var/run/worker-stop/eks-b/{server,ca.crt,token} |
+
+`server`는 해당 EKS의 HTTPS API 주소, `ca.crt`는 그 API의 CA, `token`은 워커
+`training/recovery-worker-stop` SA 전용 토큰이다. relocator/MultiKueue kubeconfig나 AWS 키를
+공유하지 않는다. 워커 Role은 training 안의 `jobsets/get`, `workloads/list`, `pods/list`만 허용한다.
+관리 API의 RR 어노테이션은 기존 recovery-controller Role과 admission policy로 제한한다.
+
+### 적용 순서
+
+1. K8s GPU-318 릴리스(복구 컨트롤러·relocator 수신부)가 적용된 이미지인지 확인한다.
+2. EKS별 `gpu-eks-scheduling-*`를 Sync하여 전용 SA·Role·RoleBinding을 적용한다.
+3. **kubectl의 명시적 세 context**로 다음 스크립트를 실행한다.
+   현재 로컬 context 이름은 운영 환경 값으로 넣는다. 컨트롤러 Sync 전에 수행한다.
+
+```bash
+python3 tools/recovery/provision_worker_stop_credentials.py \
+  --manager-context '<관리-context>' \
+  --eks-a-context '<eks-a-context>' \
+  --eks-b-context '<eks-b-context>'
+```
+
+스크립트는 워커별 `recovery-worker-stop-token`을 생성하고 전용 SA 토큰·CA와 API 주소를
+관리 클러스터의 위 Secret으로 복사한다. 비밀값을 화면/임시 파일/Git에 쓰지 않는다.
+두 워커의 조회 권한을 먼저 검증하고 관리 Secret을 적용한다. 클러스터 관리자용 kubeconfig는
+전용 토큰 발급·이전 시에만 쓰이며 컨트롤러에 복사하지 않는다.
+
+이 방식은 자동 만료 없는 Kubernetes ServiceAccount 토큰을 사용한다. 권한은 위 조회만이며
+자동 회전은 추가하지 않았다. 접근 폐기 시 워커의 `recovery-worker-stop-token`을 삭제해 폐기하고,
+교체/워커 재생성 시 스크립트를 재실행한다. 토큰 갱신은 Secret volume에 반영되어 요청마다 다시 읽는다.
+API 주소·CA 변경은 스크립트 재실행 후 컨트롤러 재시작으로 반영한다.
+
+4. `gpu-recovery-controller` Diff를 확인하고 Sync한다. 배포 전략 Recreate이므로 교체 중 잠깐 리더가 없을 수 있다.
+   Secret이 없거나 API URL/CA/토큰이 잘못되면 초기화 단계에서 중단한다. 임의 주소로 대체하지 않는다.
+5. 새 복구 RR이 `WaitingForStop`일 때 모든 sourceCluster+seenClusters의 옛 실행이 없어졌는지 확인한다.
+   `devoops/worker-stop-verified` → relocator status의 동일 증거 → 펜싱 OLD_RUN_STOPPED → ACK → 재제출을 확인한다.
+   권한/통신 실패·마감 초과는 종료 증거가 아니며 Held를 자동 해제하지 않는다.
+
+현재 A/B를 등록한다. C를 실제 가동하면 C의 전용 자격 증명·마운트·초기화 목록도 추가해야 한다.
+미등록 워커가 seenClusters에 있으면 증거를 만들지 못하도록 실패하며 해당 워커를 무시하지 않는다.
+실제 토큰 발급·클러스터 Sync·EKS 왕복 시험은 이 코드 작성에서 수행하지 않았다.

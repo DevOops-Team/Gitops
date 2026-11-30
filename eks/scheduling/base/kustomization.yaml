@@ -6,3 +6,4 @@ resources:
 - trainer.yaml
 - queues.yaml
 - dispatcher-read-rbac.yaml
+- recovery-worker-stop-rbac.yaml
