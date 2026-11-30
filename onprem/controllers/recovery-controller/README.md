@@ -73,9 +73,16 @@ execute 설정과 checksum을 함께 반영한다. 실제 적용 전에 원본 J
 ### 적용 순서
 
 1. K8s GPU-318 릴리스(복구 컨트롤러·relocator 수신부)가 적용된 이미지인지 확인한다.
-2. EKS별 `gpu-eks-scheduling-*`를 Sync하여 전용 SA·Role·RoleBinding을 적용한다.
+2. **main 머지 전에** 이 브랜치의 전용 RBAC를 A/B에 적용한다.
+   `gpu-recovery-controller`는 main 자동 Sync이므로 자격 증명 없이 먼저 머지하지 않는다.
+   다음 명령은 전용 SA·조회 Role·RoleBinding만 적용한다. main 반영 후에는 EKS Argo 앱이 관리한다.
+
+```bash
+kubectl --context '<eks-a-context>' apply -f eks/scheduling/base/recovery-worker-stop-rbac.yaml
+kubectl --context '<eks-b-context>' apply -f eks/scheduling/base/recovery-worker-stop-rbac.yaml
+```
 3. **kubectl의 명시적 세 context**로 다음 스크립트를 실행한다.
-   현재 로컬 context 이름은 운영 환경 값으로 넣는다. 컨트롤러 Sync 전에 수행한다.
+   현재 로컬 context 이름은 운영 환경 값으로 넣는다. **main 머지 전에 수행한다.**
 
 ```bash
 python3 tools/recovery/provision_worker_stop_credentials.py \
@@ -94,7 +101,8 @@ python3 tools/recovery/provision_worker_stop_credentials.py \
 교체/워커 재생성 시 스크립트를 재실행한다. 토큰 갱신은 Secret volume에 반영되어 요청마다 다시 읽는다.
 API 주소·CA 변경은 스크립트 재실행 후 컨트롤러 재시작으로 반영한다.
 
-4. `gpu-recovery-controller` Diff를 확인하고 Sync한다. 배포 전략 Recreate이므로 교체 중 잠깐 리더가 없을 수 있다.
+4. Secret 두 개의 준비와 RBAC를 확인한 뒤 PR을 머지한다. main 자동 Sync로 컨트롤러가 교체된다.
+   배포 전략 Recreate이므로 교체 중 잠깐 리더가 없을 수 있다.
    Secret이 없거나 API URL/CA/토큰이 잘못되면 초기화 단계에서 중단한다. 임의 주소로 대체하지 않는다.
 5. 새 복구 RR이 `WaitingForStop`일 때 모든 sourceCluster+seenClusters의 옛 실행이 없어졌는지 확인한다.
    `devoops/worker-stop-verified` → relocator status의 동일 증거 → 펜싱 OLD_RUN_STOPPED → ACK → 재제출을 확인한다.
