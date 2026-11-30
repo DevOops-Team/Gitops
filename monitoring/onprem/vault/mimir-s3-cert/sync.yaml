@@ -1,0 +1,18 @@
+# 기존 Secret(mimir-s3-cert, key client.pem · client.key)에 Vault 값을 그대로 쓴다. 11/30 클러스터 적용본과 같은 정의.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: mimir-s3-cert-sync
+  namespace: monitoring
+spec:
+  vaultAuthRef: mimir-s3-cert-sync
+  mount: devoops
+  type: kv-v2
+  path: onprem/monitoring/mimir-s3-cert
+  refreshAfter: 60s
+  destination:
+    create: false
+    name: mimir-s3-cert
+    transformation:
+      excludeRaw: true
+# destination.type/overwrite/rolloutRestartTargets 없음: 기존 type과 실행 상태 유지.

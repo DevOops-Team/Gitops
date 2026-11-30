@@ -47,7 +47,8 @@ def main():
     docs = []
     for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'ghcr-pull']:
         docs.extend(build(f'onprem/platform/vault/{path}'))
-    for path in ['connections', 'alertmanager', 'grafana', 'postgres-exporter', 'ghcr-pull']:
+    for path in ['connections', 'alertmanager', 'grafana', 'postgres-exporter', 'ghcr-pull',
+                 'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert']:
         docs.extend(build(f'monitoring/onprem/vault/{path}'))
     count = 0
     for doc in docs:
@@ -102,28 +103,30 @@ def main():
     monitoring = [d for d in docs if d.get('metadata', {}).get('namespace') == 'monitoring']
     syncs = [d for d in monitoring if d['kind'] == 'VaultStaticSecret']
     assert {d['spec']['destination']['name'] for d in syncs} == {
-        'alertmanager-secrets', 'grafana-secrets', 'postgres-exporter-secrets', 'ghcr-pull'}
-    assert len(syncs) == 4
-    assert not any(d['spec']['destination']['name'].endswith('-s3-cert') for d in syncs)
+        'alertmanager-secrets', 'grafana-secrets', 'postgres-exporter-secrets', 'ghcr-pull',
+        'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert'}
+    assert len(syncs) == 7
     for d in monitoring:
         if d['kind'] == 'VaultAuth':
             assert d['spec']['mount'] == 'monitoring'  # separate API/CA from auth/onprem
             assert d['spec']['kubernetes']['role'] == 'monitoring-' + d['metadata']['name']
     service_accounts = {d['metadata']['name'] for d in monitoring if d['kind'] == 'ServiceAccount'}
     assert service_accounts == {d['spec']['vaultAuthRef'] for d in syncs}
-    binding = next(d for d in docs if d['kind'] == 'ClusterRoleBinding'
-                   and d['metadata']['name'] == 'vault-monitoring-tokenreview')
-    assert {s['name'] for s in binding['subjects']} == service_accounts
-    assert all(s['namespace'] == 'monitoring' for s in binding['subjects'])
+    # 인증서 3종은 클러스터 적용본대로 SA마다 바인딩이 따로 있다 → 같은 ClusterRole을 가리키는 바인딩을 모두 본다.
+    subjects = [s for d in docs if d['kind'] == 'ClusterRoleBinding'
+                and d['roleRef']['name'] == 'vault-monitoring-tokenreview' for s in d['subjects']]
+    assert {s['name'] for s in subjects} == service_accounts
+    assert len(subjects) == len(service_accounts)
+    assert all(s['namespace'] == 'monitoring' for s in subjects)
     project = yaml.safe_load((ROOT / 'bootstrap/onprem/project-monitoring-vault.yaml').read_text())
     assert {d['name'] for d in project['spec']['destinations']} == {'monitoring'}
     assert {d['namespace'] for d in project['spec']['destinations']} == {
         'monitoring', 'vault-secrets-operator-system'}
-    assert count == 31
+    assert count == 37
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]
-    assert len(apps) == 13
+    assert len(apps) == 16
     for application in apps:
         assert 'automated' not in application['spec'].get('syncPolicy', {})
         assert not application['metadata'].get('finalizers')
