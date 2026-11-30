@@ -78,6 +78,69 @@ spec:
     role: monitoring-ghcr-pull-sync
     serviceAccount: ghcr-pull-sync
 ---
+# S3 인증서(Roles Anywhere) Secret tempo-s3-cert 동기화용. 11/30 클러스터에 먼저 적용된 이름 그대로.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tempo-s3-cert-sync
+  namespace: monitoring
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: tempo-s3-cert-sync
+  namespace: monitoring
+spec:
+  vaultConnectionRef: vault-vm
+  method: kubernetes
+  mount: monitoring
+  kubernetes:
+    role: monitoring-tempo-s3-cert-sync
+    serviceAccount: tempo-s3-cert-sync
+---
+# S3 인증서(Roles Anywhere) Secret loki-s3-cert 동기화용. 11/30 클러스터에 먼저 적용된 이름 그대로.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: loki-s3-cert-sync
+  namespace: monitoring
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: loki-s3-cert-sync
+  namespace: monitoring
+spec:
+  vaultConnectionRef: vault-vm
+  method: kubernetes
+  mount: monitoring
+  kubernetes:
+    role: monitoring-loki-s3-cert-sync
+    serviceAccount: loki-s3-cert-sync
+---
+# S3 인증서(Roles Anywhere) Secret mimir-s3-cert 동기화용. 11/30 클러스터에 먼저 적용된 이름 그대로.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mimir-s3-cert-sync
+  namespace: monitoring
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: mimir-s3-cert-sync
+  namespace: monitoring
+spec:
+  vaultConnectionRef: vault-vm
+  method: kubernetes
+  mount: monitoring
+  kubernetes:
+    role: monitoring-mimir-s3-cert-sync
+    serviceAccount: mimir-s3-cert-sync
+---
 # 외부 Vault가 로그인 client JWT로 monitoring API에 TokenReview할 때 필요한 권한만 부여.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -108,4 +171,46 @@ subjects:
   namespace: monitoring
 - kind: ServiceAccount
   name: ghcr-pull-sync
+  namespace: monitoring
+---
+# 인증서 동기화 SA의 TokenReview 권한. 클러스터에 적용된 대로 SA마다 바인딩 하나.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-monitoring-tempo-s3-cert-tokenreview
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: vault-monitoring-tokenreview
+subjects:
+- kind: ServiceAccount
+  name: tempo-s3-cert-sync
+  namespace: monitoring
+---
+# 인증서 동기화 SA의 TokenReview 권한. 클러스터에 적용된 대로 SA마다 바인딩 하나.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-monitoring-loki-s3-cert-tokenreview
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: vault-monitoring-tokenreview
+subjects:
+- kind: ServiceAccount
+  name: loki-s3-cert-sync
+  namespace: monitoring
+---
+# 인증서 동기화 SA의 TokenReview 권한. 클러스터에 적용된 대로 SA마다 바인딩 하나.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-monitoring-mimir-s3-cert-tokenreview
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: vault-monitoring-tokenreview
+subjects:
+- kind: ServiceAccount
+  name: mimir-s3-cert-sync
   namespace: monitoring
