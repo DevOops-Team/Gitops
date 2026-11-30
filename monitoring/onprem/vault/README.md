@@ -159,3 +159,25 @@ Vault의 실제 값 일치는 미확인이므로 담당자와 시간 합의 후 
 자동 재시작 없이 수동 Sync한다. 대상 Secret이 없으면 VSS 적용 전에 원본으로 준비한다.
 파일 보유 담당자가 승인된 Vault 세션에서 CAS=0으로 등록하고 전후 해시와 S3 접근을 확인한다.
 VSO read role에는 KV 쓰기 권한이 없다. 비밀파일 전달이나 인증서 자동 갱신은 이번 변경에 포함하지 않는다.
+
+## 11/30 인계 상태와 인증서 3종 Gitops 반영 (2026-11-30)
+
+위 절들의 「미수행」 · 「실행 전」은 작성 시점 기준이다. 11/30 모니터링 클러스터 조회 결과는 아래와 같다.
+
+| 대상 | 동기화 시작(KST) | 상태 |
+|---|---|---|
+| tempo-s3-cert · loki-s3-cert · mimir-s3-cert | 11/30 13:12 | SA · VaultAuth · VSS · TokenReview 바인딩이 `kubectl apply`로 먼저 적용됨. VSS Synced · Healthy |
+| alertmanager-secrets · grafana-secrets | 11/30 13:29 ~ 13:30 | VSS Synced · Healthy |
+| postgres-exporter-secrets · ghcr-pull | 11/30 13:33 | VSS Synced · Healthy |
+
+- 인증서 3종의 정의를 이 저장소에 올렸다: `connections/auth.yaml`(SA · VaultAuth · 바인딩),
+  `{tempo,loki,mimir}-s3-cert/sync.yaml`, Application `gpu-monitoring-vault-{tempo,loki,mimir}-s3-cert`.
+  클러스터 적용본과 `kubectl diff` 차이가 없다. Argo CD 첫 sync는 수동이며 이미 있는 객체를 넘겨받기만 한다.
+- TokenReview 바인딩은 기존 네 개처럼 하나에 모으지 않고 적용본대로 SA마다 하나다
+  (`vault-monitoring-<이름>-s3-cert-tokenreview`, 같은 ClusterRole).
+- S3 접근 확인(11/30 13:26 ~ 15:26, 전부 동기화 뒤): Mimir upload 27 · get 91, Loki upload 688 · get 251,
+  Tempo PUT 168 · GET 336, 실패 0. 5일 전 데이터 조회 정상(Mimir · Loki). Pod 재시작 없음.
+  Tempo는 최근 받은 trace가 없어 새 trace 쓰기 · 되읽기는 확인하지 않았다.
+- 동기화 전 Secret 해시는 떠 두지 않아 전후 비교는 하지 못했다. 세 Secret의 key는 `client.pem` · `client.key` 그대로다.
+- 이 일곱 Secret은 이제 VSO가 60초마다 Vault 값으로 맞춘다. Monitoring `scripts/create-secrets.sh`로 바꿔도 되돌아가므로
+  값은 Vault KV에서 바꾼다. 인증서 자동 갱신은 여전히 범위 밖이다.
