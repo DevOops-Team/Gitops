@@ -16,7 +16,7 @@ images:
   name: ghcr.io/devoops-team/checkpoint
   newName: ghcr.io/devoops-team/checkpoint
   newTag: 1.13.1
-- digest: sha256:ce773dc5ca94434a2adfb6f893dcc5d90cde01c427c1f137215c0e5ea56a20f0
+- digest: sha256:5b66b2b2bbeb79b8ebc42f3d8a6edff5c02e4d8297976129dd39d01c1abc8ecd
   name: ghcr.io/devoops-team/trainer
   newName: ghcr.io/devoops-team/trainer
-  newTag: 1.15.0
+  newTag: 1.16.0
