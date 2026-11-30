@@ -42,7 +42,7 @@ spec:
       sources:
       - repoURL: registry.k8s.io/kueue/charts
         chart: kueue
-        targetRevision: 0.20.4
+        targetRevision: 0.20.8
         helm:
           releaseName: kueue
           namespace: kueue-system   # 없으면 destination(training)에 설치된다
