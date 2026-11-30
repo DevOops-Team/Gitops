@@ -57,3 +57,6 @@ resources:
 - gpu-monitoring-vault-grafana.yaml
 - gpu-monitoring-vault-postgres-exporter.yaml
 - gpu-monitoring-vault-ghcr-pull.yaml
+- gpu-monitoring-vault-tempo-s3-cert.yaml
+- gpu-monitoring-vault-loki-s3-cert.yaml
+- gpu-monitoring-vault-mimir-s3-cert.yaml
