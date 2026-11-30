@@ -8,10 +8,10 @@ configMapGenerator:
   - config.json
   name: recovery-controller-config
   namespace: platform
-- name: recovery-worker-stop-config
-  namespace: platform
-  files:
+- files:
   - build_worker_stop_config.py
+  name: recovery-worker-stop-config
+  namespace: platform
 patches:
 - path: worker-stop.patch.yaml
 - patch: |-
@@ -40,8 +40,7 @@ images:
   name: ghcr.io/devoops-team/aws-signing-helper
   newName: ghcr.io/devoops-team/aws-signing-helper
   newTag: 1.1.0
-- digest: sha256:7a2e8ea0e615329e06c53d77022f143bafcec7d0498f5948ee3aaf1632706e75
+- digest: sha256:85ec460d92b23e5208c9dfca055a136df7418237ce8dcddd0ad6e6a4cd16c771
   name: ghcr.io/devoops-team/recovery-controller
   newName: ghcr.io/devoops-team/recovery-controller
-  newTag: 2.14.0
-
+  newTag: 2.15.0
