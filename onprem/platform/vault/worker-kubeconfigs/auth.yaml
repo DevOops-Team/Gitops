@@ -5,7 +5,7 @@ metadata:
   name: vault-vm
   namespace: kueue-system
 spec:
-  address: https://172.30.0.81:8200
+  address: https://vault.devoops.internal:8200
   skipTLSVerify: false
   caCertSecretRef: vault-vm-ca
 ---
