@@ -57,7 +57,7 @@ def main():
             jsonschema.Draft7Validator(schema).validate(doc)
             count += 1
         if doc['kind'] == 'VaultConnection':
-            assert doc['spec']['address'] == 'https://172.30.0.81:8200'
+            assert doc['spec']['address'] == 'https://vault.devoops.internal:8200'
             assert doc['spec']['skipTLSVerify'] is False
             assert doc['spec']['caCertSecretRef'] == 'vault-vm-ca'
         if doc['kind'] == 'VaultStaticSecret':
