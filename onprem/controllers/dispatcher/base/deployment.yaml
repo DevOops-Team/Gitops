@@ -32,7 +32,10 @@ spec:
       - name: main
         image: ghcr.io/devoops-team/dispatcher   # digest는 overlays/onprem images: (봇이 갱신, ADR-23)
         # command 없음: 이미지 CMD python dispatcher/dispatcher.py
+        ports:
+        - {name: capacity-http, containerPort: 8081}
         env:
+        - {name: DISPATCHER_CAPACITY_PORT, value: '8081'}
         - name: POD_NAME         # Lease holderIdentity
           valueFrom: {fieldRef: {fieldPath: metadata.name}}
         securityContext:
