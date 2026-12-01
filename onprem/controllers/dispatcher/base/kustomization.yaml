@@ -6,4 +6,5 @@ resources:
 - serviceaccount.yaml
 - rbac.yaml
 - deployment.yaml
+- capacity-service.yaml
 - poddisruptionbudget.yaml
