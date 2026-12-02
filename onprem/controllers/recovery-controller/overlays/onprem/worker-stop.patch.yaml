@@ -28,11 +28,13 @@ spec:
         - {name: worker-stop-config, mountPath: /etc/worker-stop-config, readOnly: true}
         - {name: worker-stop-a, mountPath: /var/run/worker-stop/eks-a, readOnly: true}
         - {name: worker-stop-b, mountPath: /var/run/worker-stop/eks-b, readOnly: true}
+        - {name: worker-stop-c, mountPath: /var/run/worker-stop/eks-c, readOnly: true}
       containers:
       - name: controller
         volumeMounts:
         - {name: worker-stop-a, mountPath: /var/run/worker-stop/eks-a, readOnly: true}
         - {name: worker-stop-b, mountPath: /var/run/worker-stop/eks-b, readOnly: true}
+        - {name: worker-stop-c, mountPath: /var/run/worker-stop/eks-c, readOnly: true}
       volumes:
       - name: config
         configMap: null
@@ -52,6 +54,14 @@ spec:
       - name: worker-stop-b
         secret:
           secretName: recovery-worker-stop-eks-b
+          defaultMode: 0440
+          items:
+          - {key: server, path: server}
+          - {key: ca.crt, path: ca.crt}
+          - {key: token, path: token}
+      - name: worker-stop-c
+        secret:
+          secretName: recovery-worker-stop-eks-c
           defaultMode: 0440
           items:
           - {key: server, path: server}
