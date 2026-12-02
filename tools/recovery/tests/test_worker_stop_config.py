@@ -13,7 +13,7 @@ spec.loader.exec_module(module)
 
 
 class WorkerStopConfigTests(unittest.TestCase):
-    def prepare(self, root, clusters=('eks-a', 'eks-b')):
+    def prepare(self, root, clusters=('eks-a', 'eks-b', 'eks-c')):
         template = root / 'config.json'
         template.write_text(json.dumps({'mode': 'execute', 'worker_stop_input': {'enabled': True}}))
         for cluster in clusters:
@@ -30,13 +30,21 @@ class WorkerStopConfigTests(unittest.TestCase):
             root = Path(folder)
             template = self.prepare(root)
             result = module.build(template, root)
-            self.assertEqual(set(result['worker_stop_input']['workers']), {'eks-a', 'eks-b'})
+            self.assertEqual(set(result['worker_stop_input']['workers']), {'eks-a', 'eks-b', 'eks-c'})
             for cluster, entry in result['worker_stop_input']['workers'].items():
                 self.assertEqual(entry, {'server': f'https://{cluster}.example.test',
                     'ca_file': str(root / cluster / 'ca.crt'), 'token_file': str(root / cluster / 'token')})
             self.assertNotIn('secret-value', json.dumps(result))
-            self.assertEqual(tls.call_count, 2)
+            self.assertEqual(tls.call_count, 3)
             self.assertNotIn('workers', json.loads(template.read_text())['worker_stop_input'])
+
+    @patch.object(module.ssl, 'create_default_context')
+    def test_missing_c_mount_is_rejected(self, tls):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            template = self.prepare(root, ('eks-a', 'eks-b'))
+            with self.assertRaises(FileNotFoundError):
+                module.build(template, root)
 
     @patch.object(module.ssl, 'create_default_context')
     def test_c_is_loaded_when_mounted_and_requires_complete_credentials(self, tls):
