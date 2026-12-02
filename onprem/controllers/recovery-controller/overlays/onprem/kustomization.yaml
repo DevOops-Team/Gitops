@@ -24,7 +24,7 @@ patches:
       template:
         metadata:
           annotations:
-            devoops/config-sha256: bf9e3693a14fe485b4ea5409a9cb50fbbff80ff3892b07aa79a1f48003cb69d0
+            devoops/config-sha256: 886e1186eaca320b76a186fa524ab1d61a9cc42937782c3909bd10507bfc5c04
   target:
     group: apps
     kind: Deployment

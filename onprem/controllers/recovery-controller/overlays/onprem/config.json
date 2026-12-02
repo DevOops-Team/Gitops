@@ -10,7 +10,6 @@
   "kafka_group_id": "recovery-controller-v1",
   "fault_topic": "gpu.fault",
   "result_topic": "recovery.action",
-  "redispatch_policy": "controller-only",
   "scheduler_policy_confirmed": true,
   "job_namespace": "training",
   "reconcile_seconds": 5,

@@ -9,6 +9,8 @@ metadata:
   labels: {app.kubernetes.io/name: relocator, app.kubernetes.io/part-of: scheduling}
 spec:
   replicas: 3
+  minReadySeconds: 10
+  progressDeadlineSeconds: 180
   strategy:                      # 노드 3대에 하나씩이라 하나 내리고 하나 올림 (maxSurge 0)
     type: RollingUpdate
     rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
@@ -76,6 +78,21 @@ spec:
           else:
               sys.exit("aws-auth sidecar가 120초 안에 9911을 열지 않음 (kubectl logs -c aws-auth)")
           os.execvp("python", ["python", "relocator/relocator.py"])
+        # 시작 대기 래퍼도 PID 1이므로 exec 후의 인자를 정확히 확인한다.
+        readinessProbe:
+          exec:
+            command:
+            - python
+            - -c
+            - |
+              import socket, sys
+              with open("/proc/1/cmdline", "rb") as f:
+                  if f.read().split(b"\0")[1:2] != [b"relocator/relocator.py"]:
+                      sys.exit(1)
+              socket.create_connection(("127.0.0.1", 9911), 1).close()
+          periodSeconds: 5
+          timeoutSeconds: 2
+          failureThreshold: 1
         env:
         - name: POD_NAME         # Lease holderIdentity
           valueFrom: {fieldRef: {fieldPath: metadata.name}}
