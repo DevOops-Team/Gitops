@@ -64,6 +64,7 @@ execute 설정과 checksum을 함께 반영한다. 실제 적용 전에 원본 J
 |---|---|---|
 | recovery-worker-stop-eks-a | server, ca.crt, token | /var/run/worker-stop/eks-a/{server,ca.crt,token} |
 | recovery-worker-stop-eks-b | server, ca.crt, token | /var/run/worker-stop/eks-b/{server,ca.crt,token} |
+| recovery-worker-stop-eks-c | server, ca.crt, token | /var/run/worker-stop/eks-c/{server,ca.crt,token} |
 
 `server`는 해당 EKS의 HTTPS API 주소, `ca.crt`는 그 API의 CA, `token`은 워커
 `training/recovery-worker-stop` SA 전용 토큰이다. relocator/MultiKueue kubeconfig나 AWS 키를
@@ -111,10 +112,11 @@ API 주소·CA 변경은 스크립트 재실행 후 컨트롤러 재시작으로
 ### EKS C 활성화 (GPU-342)
 
 C용 필수 볼륨은 `overlays/onprem/worker-stop-c.patch.yaml`에 준비되어 있다.
-현재 overlay는 A/B만 마운트한다. A/B/C 재생성 후 [Vault 인계 절차](../../platform/vault/recovery-worker-stop/README.md)에 따라
+현재 overlay는 A/B/C를 필수 마운트한다. 이번 활성화는 사용자 보고의 9종 원본·목적지 일치와 VSS 정상 상태를 근거로 한다. 실제 C API 종료 조회 E2E는 별도 확인한다.
+A/B/C 재생성 후 [Vault 인계 절차](../../platform/vault/recovery-worker-stop/README.md)에 따라
 세 워커의 새 값과 목적지 Secret을 대조하고 각 VSS의 Ready 및 SecretSynced를 확인한다.
-그 뒤 `overlays/onprem/kustomization.yaml`의 patches에서 `worker-stop.patch.yaml` 다음에
-`- path: worker-stop-c.patch.yaml`을 추가하고 롤아웃한다. C가 마운트되면 초기화 스크립트가 C를 등록한다.
+`overlays/onprem/kustomization.yaml`의 patches에 `worker-stop-c.patch.yaml`이 활성화되어 있으며,
+main 반영·Argo Sync 시 Pod 템플릿 변경으로 롤아웃한다. C Secret은 optional이 아니므로 미준비 상태에서는 Pod가 시작되지 않는다. C가 마운트되면 초기화 스크립트가 C를 등록한다.
 새 JobSet을 C에 허용하기 전에 C가 포함된 옛 실행 종료 증거, RR, 재제출과 새 세대의 첫 완료 step을 검증한다.
 
 미등록 워커가 seenClusters에 있으면 증거를 만들지 못하도록 실패하며 해당 워커를 무시하지 않는다.
