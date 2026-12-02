@@ -46,6 +46,9 @@ jobs:
           pip install pyyaml jsonschema
           python tools/vault/validate.py
 
+      - name: Production rollout policy
+        run: python tools/check_rollout.py
+
   release-tools:
     name: release tools · test
     runs-on: ubuntu-24.04

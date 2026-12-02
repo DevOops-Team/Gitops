@@ -5,6 +5,8 @@ metadata:
   namespace: platform
 spec:
   replicas: 3
+  minReadySeconds: 10
+  progressDeadlineSeconds: 180
   strategy:
     type: RollingUpdate
     rollingUpdate:
