@@ -12,7 +12,7 @@ configMapGenerator:
   - build_worker_stop_config.py
   name: recovery-worker-stop-config
   namespace: platform
-# Add worker-stop-c.patch.yaml after the C Secret has synced from Vault (GPU-342).
+# GPU-342: A/B/C required credentials are consolidated in worker-stop.patch.yaml.
 patches:
 - path: worker-stop.patch.yaml
 - patch: |-
