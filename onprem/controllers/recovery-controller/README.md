@@ -11,7 +11,7 @@
 | 항목 | 값 |
 |---|---|
 | 입력 / 모드 / 실행 | `event_source: kafka` / `mode: execute` / `execution_enabled: true` |
-| 스케줄링 정책 확인 | `scheduler_policy_confirmed: true` / `redispatch_policy: controller-only` |
+| 스케줄링 정책 확인 | `scheduler_policy_confirmed: true` |
 | 리전 / 복구 테이블 / 펜싱 | `us-east-2` / `devoops-prod-recovery` / `devoops-prod-fencing` |
 | 브로커 | `172.30.0.40:9092,172.30.0.41:9092,172.30.0.42:9092` |
 | 입력 / 출력 | `gpu.fault` + `job.lifecycle` / `recovery.action` |
