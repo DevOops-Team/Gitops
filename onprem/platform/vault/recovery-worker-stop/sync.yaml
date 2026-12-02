@@ -31,3 +31,20 @@ spec:
     name: recovery-worker-stop-eks-b
     transformation:
       excludeRaw: true
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: recovery-worker-stop-eks-c-sync
+  namespace: platform
+spec:
+  vaultAuthRef: recovery-worker-stop-eks-c-sync
+  mount: devoops
+  type: kv-v2
+  path: onprem/platform/recovery-worker-stop-eks-c
+  refreshAfter: 60s
+  destination:
+    create: false
+    name: recovery-worker-stop-eks-c
+    transformation:
+      excludeRaw: true

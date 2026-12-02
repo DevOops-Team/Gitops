@@ -76,11 +76,12 @@ def main():
     token_ref = issuer['spec']['acme']['solvers'][0]['dns01']['cloudflare']['apiTokenSecretRef']
     assert token_ref == {'name': cloudflare[0]['spec']['destination']['name'], 'key': 'api-token'}
     expected = {'eks-a-kubeconfig', 'eks-a-relocator-kubeconfig',
-                'eks-b-kubeconfig', 'eks-b-relocator-kubeconfig'}
+                'eks-b-kubeconfig', 'eks-b-relocator-kubeconfig',
+                'eks-c-kubeconfig', 'eks-c-relocator-kubeconfig'}
     worker_secrets = [d for d in docs if d['kind'] == 'VaultStaticSecret'
                       and d['metadata']['namespace'] == 'kueue-system']
     assert {d['spec']['destination']['name'] for d in worker_secrets} == expected
-    assert len(worker_secrets) == 4
+    assert len(worker_secrets) == len(expected)
     for d in worker_secrets:
         name = d['spec']['destination']['name']
         assert d['spec']['vaultAuthRef'] == name + '-sync'
@@ -122,11 +123,11 @@ def main():
     assert {d['name'] for d in project['spec']['destinations']} == {'monitoring'}
     assert {d['namespace'] for d in project['spec']['destinations']} == {
         'monitoring', 'vault-secrets-operator-system'}
-    stop_targets = {'recovery-worker-stop-eks-a', 'recovery-worker-stop-eks-b'}
+    stop_targets = {f'recovery-worker-stop-eks-{worker}' for worker in 'abc'}
     stop_syncs = [d for d in docs if d['kind'] == 'VaultStaticSecret'
                   and d['spec']['destination']['name'] in stop_targets]
     assert {d['spec']['destination']['name'] for d in stop_syncs} == stop_targets
-    assert len(stop_syncs) == 2
+    assert len(stop_syncs) == len(stop_targets)
     for target in stop_syncs:
         spec = target['spec']
         account = spec['destination']['name'] + '-sync'
@@ -143,7 +144,7 @@ def main():
     assert binding['roleRef']['name'] == 'vault-recovery-worker-stop-tokenreview'
     assert {s['name'] for s in binding['subjects']} == {name + '-sync' for name in stop_targets}
     assert all(s['kind'] == 'ServiceAccount' and s['namespace'] == 'platform' for s in binding['subjects'])
-    assert count == 41
+    assert count == 47
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]

@@ -14,6 +14,7 @@ configMapGenerator:
   - build_worker_stop_config.py
 patches:
 - path: worker-stop.patch.yaml
+# Add worker-stop-c.patch.yaml after the C Secret has synced from Vault (GPU-342).
 - patch: |-
     apiVersion: apps/v1
     kind: Deployment

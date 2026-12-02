@@ -1,8 +1,11 @@
-"""Copy dedicated, namespace-read-only worker credentials to the manager, never to Git."""
+"""Prepare namespace-read-only worker credentials for the manager or Vault."""
 import argparse
 import base64
 import json
+import os
+from pathlib import Path
 import subprocess
+import time
 from urllib.parse import urlsplit
 
 
@@ -24,13 +27,13 @@ def server(context):
     return value
 
 
-def require_direct_writer(context):
+def require_direct_writer(context, clusters):
     resources = kubectl(context, ['api-resources', '--api-group=secrets.hashicorp.com', '-o', 'name'])
     if 'vaultstaticsecrets.secrets.hashicorp.com' not in resources.splitlines():
         return
     managed = json.loads(kubectl(context, ['-n', 'platform', 'get', 'vaultstaticsecrets.secrets.hashicorp.com',
                                           '-o', 'json']))['items']
-    targets = {'recovery-worker-stop-eks-a', 'recovery-worker-stop-eks-b'}
+    targets = {f'recovery-worker-stop-{cluster}' for cluster in clusters}
     if any(item['spec']['destination']['name'] in targets for item in managed):
         raise SystemExit('Worker stop credentials are managed by VSO; update Vault instead of the manager Secret')
 
@@ -40,16 +43,23 @@ def main():
     parser.add_argument('--manager-context', required=True)
     parser.add_argument('--eks-a-context', required=True)
     parser.add_argument('--eks-b-context', required=True)
+    parser.add_argument('--eks-c-context')
+    parser.add_argument('--export-dir', type=Path,
+                        help='new private directory for Vault KV JSON files (no manager Secret writes)')
     args = parser.parse_args()
     manager = args.manager_context
-    endpoints = {cluster: server(getattr(args, cluster.replace('-', '_') + '_context'))
-                 for cluster in ('eks-a', 'eks-b')}
-    if len({server(manager), *endpoints.values()}) != 3:
-        raise SystemExit('Manager, eks-a and eks-b must target three distinct APIs')
-    require_direct_writer(manager)
+    contexts = {'eks-a': args.eks_a_context, 'eks-b': args.eks_b_context}
+    if args.eks_c_context:
+        contexts['eks-c'] = args.eks_c_context
+    endpoints = {cluster: server(context) for cluster, context in contexts.items()}
+    if len({server(manager), *endpoints.values()}) != len(contexts) + 1:
+        raise SystemExit('Manager and selected EKS contexts must target distinct APIs')
+    if args.export_dir is None:
+        require_direct_writer(manager, contexts)
+    elif args.export_dir.exists() or args.export_dir.is_symlink():
+        raise SystemExit('--export-dir must be a new directory')
     credentials = []
-    for cluster in ('eks-a', 'eks-b'):
-        context = getattr(args, cluster.replace('-', '_') + '_context')
+    for cluster, context in contexts.items():
         # This SA and its minimum Role/Binding must be synced through gpu-eks-scheduling first.
         kubectl(context, ['-n', 'training', 'get', 'serviceaccount', 'recovery-worker-stop', '-o', 'name'])
         # Explicit legacy SA token: persistent machine credential, scoped to the dedicated read-only SA.
@@ -59,7 +69,6 @@ def main():
                                     annotations={'kubernetes.io/service-account.name': 'recovery-worker-stop'}),
                       type='kubernetes.io/service-account-token')
         kubectl(context, ['apply', '-f', '-'], source)
-        import time
         for attempt in range(30):
             data = json.loads(kubectl(context, ['-n', 'training', 'get', 'secret',
                                                'recovery-worker-stop-token', '-o', 'json'])).get('data', {})
@@ -94,8 +103,22 @@ def main():
                                 metadata=dict(name=f'recovery-worker-stop-{cluster}', namespace='platform'),
                                 type='Opaque', data={'token': data['token'], 'ca.crt': data['ca.crt'],
                                 'server': base64.b64encode(endpoints[cluster].encode()).decode()}))
-    # Both worker credentials must pass before changing either manager Secret.
-    require_direct_writer(manager)
+    # All selected credentials must pass before exporting or changing manager Secrets.
+    if args.export_dir is not None:
+        args.export_dir.mkdir(mode=0o700)
+        for credential in credentials:
+            name = credential['metadata']['name']
+            values = {key: base64.b64decode(value, validate=True).decode('utf-8')
+                      for key, value in credential['data'].items()}
+            path = args.export_dir / f'{name}.json'
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, 'w') as output:
+                json.dump(values, output)
+                output.write('\n')
+            print(name + ': ready for Vault import; values not printed')
+        return
+
+    require_direct_writer(manager, contexts)
     for credential in credentials:
         kubectl(manager, ['apply', '-f', '-'], credential)
         print(credential['metadata']['name'] + ': registered; values not printed')
