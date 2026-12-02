@@ -22,3 +22,29 @@ tools/        매니페스트 생성 · 검증 스크립트 (배포 대상 아�
 ## 브랜치 (ADR-20)
 
 `develop`에서 기능마다 feature 브랜치 → `develop` PR → `main` PR. `main` PR 리뷰어는 관련 있는 사람 또는 부담당.
+
+## 온프레 운영 배포와 롤백 (GPU-326)
+
+아래 값은 자체 서비스의 `overlays/onprem` 기준이다. PDB의 숫자는 노드 drain 등 자발적 축출 시 허용하는 최대 중단 수다. 배포 중 교체 수는 Deployment 전략이 결정한다.
+
+| 서비스 | 전략 | replicas | maxSurge / maxUnavailable | startup · readiness · liveness | PDB |
+|---|---|---:|---|---|---:|
+| frontend | RollingUpdate | 3 | 0 / 1 | HTTP / · HTTP / · TCP 8080 | 1 |
+| backend | RollingUpdate | 3 | 0 / 1 | HTTP /healthz · HTTP /healthz · TCP 8000 | 1 |
+| dispatcher | RollingUpdate | 3 | 0 / 1 | 없음 · TCP 8081 · 없음 | 1 |
+| relocator | RollingUpdate | 3 | 0 / 1 | 없음 · 본 프로세스 및 로컬 TCP 9911 · 없음 | 1 |
+| collector | Recreate | 1 | — | 없음 | — |
+| job-watcher | Recreate | 1 | — | 없음 | — |
+| recovery-controller | Recreate | 3 | — | HTTP /healthz · HTTP /readyz · HTTP /healthz | — |
+
+노드 3대에 필수 anti-affinity를 적용하므로 기존 Pod 하나를 먼저 내린다. 새 Pod가 10초 연속 Ready여야 다음 기존 Pod를 내릴 수 있다. Service는 Ready가 되면 즉시 트래픽을 보낼 수 있다. 180초 동안 진행이 없으면 Deployment에 `ProgressDeadlineExceeded`가 기록되고 Argo CD가 Degraded로 표시한다. 자동 롤백은 없으며 장애가 해소되면 교체가 재개될 수 있다.
+
+dispatcher와 relocator는 대기 복제본도 Ready가 되어야 하므로 리더 여부를 검사하지 않는다. 현재 검사는 내부 루프 정지나 외부 API 장애를 감지하지 못한다. relocator 실행 경로를 바꿀 때는 readiness 검사도 함께 바꾼다.
+
+collector는 컨슈머 그룹 리밸런스를 줄이고 job-watcher는 이벤트 중복 발행을 막기 위해 구·신 Pod가 겹치지 않게 한다. recovery-controller는 기존 Recreate를 유지하며 교체 중 리더 공백이 생길 수 있다.
+
+### 이미지 롤백
+
+1. Gitops main 이력에서 해당 앱의 실패한 `deploy(<앱>): <버전>` 커밋과 직전 정상 이미지 태그·digest를 확인한다.
+2. 최신 main 기준 복구 브랜치에서 `git revert <커밋 SHA>`를 실행한다. 해당 앱의 태그와 digest만 정상 버전으로 돌아가는지 확인하고 리뷰를 거쳐 main에 반영한다.
+3. Argo CD가 복구 커밋을 동기화한 뒤 Synced·Healthy, 가용 복제본 수와 서비스 응답을 확인한다. `kubectl rollout undo`로 바꾼 상태는 Argo CD selfHeal이 덮어쓰므로 사용하지 않는다.

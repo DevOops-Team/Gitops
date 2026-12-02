@@ -8,6 +8,8 @@ metadata:
   labels: {app.kubernetes.io/name: dispatcher, app.kubernetes.io/part-of: scheduling}
 spec:
   replicas: 3
+  minReadySeconds: 10
+  progressDeadlineSeconds: 180
   strategy:                      # 노드 3대에 하나씩이라 하나 내리고 하나 올림 (maxSurge 0)
     type: RollingUpdate
     rollingUpdate: {maxSurge: 0, maxUnavailable: 1}
@@ -34,6 +36,11 @@ spec:
         # command 없음: 이미지 CMD python dispatcher/dispatcher.py
         ports:
         - {name: capacity-http, containerPort: 8081}
+        readinessProbe:
+          tcpSocket: {port: capacity-http}
+          periodSeconds: 5
+          timeoutSeconds: 2
+          failureThreshold: 1
         env:
         - {name: DISPATCHER_CAPACITY_PORT, value: '8081'}
         - name: POD_NAME         # Lease holderIdentity
