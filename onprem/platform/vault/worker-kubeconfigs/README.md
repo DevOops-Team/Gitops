@@ -122,3 +122,10 @@ Secret 동기화 성공만으로 장기 실행 클라이언트가 바뀐 파일�
 - IaC의 VSO 관리 대상 보호 설정에도 이 4개 목적지를 반영한다. 이번 Gitops 변경이 IaC 실행 설정을 자동 변경하지는 않는다.
 - 문제 발생 시 해당 VSS 동기화를 중단하고 보안 백업으로 원본과 대조한다. CR 삭제는 값 복원이 아니며 기존 Secret을 삭제하지 않는다.
 - 이관·검증 후 비밀값 임시 파일과 원격 복사본은 팀의 보관/삭제 절차로 정리한다. Git·채팅·로그에 붙이지 않는다.
+
+## EKS C와 재생성 (GPU-342)
+
+위 A/B 인계 절차에 `eks-c-kubeconfig`, `eks-c-relocator-kubeconfig`를 추가한다. 두 Secret의 key도 `kubeconfig`다.
+C의 읽기 정책·role은 IaC의 `vault_common_targets`에 있다. A/B/C를 재생성할 때는 새 API 주소·CA·전용 SA 토큰으로 발급한 kubeconfig를 검증한다.
+이미 VSO가 관리하는 대상은 기존 Kubernetes Secret을 발급 원본으로 사용하지 않는다. Vault KV의 current_version으로 CAS 갱신한 후 VSO 동기화 및 소비자 연결을 확인한다.
+신규 목적지 Secret은 `create: false` 동기화 전에 준비한다. 자격 증명 본문은 Git·Slack·로그에 남기지 않는다.

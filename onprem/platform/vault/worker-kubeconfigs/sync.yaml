@@ -76,3 +76,41 @@ spec:
     transformation:
       excludeRaw: true
 # rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.
+---
+# KV와 기존 Secret의 모든 값이 같고 초기 동기화가 성공한 뒤 인계한다.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: eks-c-kubeconfig-sync
+  namespace: kueue-system
+spec:
+  vaultAuthRef: eks-c-kubeconfig-sync
+  mount: devoops
+  type: kv-v2
+  path: onprem/kueue-system/eks-c-kubeconfig
+  refreshAfter: 60s
+  destination:
+    create: false
+    name: eks-c-kubeconfig
+    transformation:
+      excludeRaw: true
+# rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.
+---
+# KV와 기존 Secret의 모든 값이 같고 초기 동기화가 성공한 뒤 인계한다.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: eks-c-relocator-kubeconfig-sync
+  namespace: kueue-system
+spec:
+  vaultAuthRef: eks-c-relocator-kubeconfig-sync
+  mount: devoops
+  type: kv-v2
+  path: onprem/kueue-system/eks-c-relocator-kubeconfig
+  refreshAfter: 60s
+  destination:
+    create: false
+    name: eks-c-relocator-kubeconfig
+    transformation:
+      excludeRaw: true
+# rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.

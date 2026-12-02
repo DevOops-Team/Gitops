@@ -38,6 +38,26 @@ spec:
     role: recovery-worker-stop-eks-b-sync
     serviceAccount: recovery-worker-stop-eks-b-sync
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: recovery-worker-stop-eks-c-sync
+  namespace: platform
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: recovery-worker-stop-eks-c-sync
+  namespace: platform
+spec:
+  vaultConnectionRef: vault-vm
+  method: kubernetes
+  mount: onprem
+  kubernetes:
+    role: recovery-worker-stop-eks-c-sync
+    serviceAccount: recovery-worker-stop-eks-c-sync
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -61,4 +81,7 @@ subjects:
     namespace: platform
   - kind: ServiceAccount
     name: recovery-worker-stop-eks-b-sync
+    namespace: platform
+  - kind: ServiceAccount
+    name: recovery-worker-stop-eks-c-sync
     namespace: platform

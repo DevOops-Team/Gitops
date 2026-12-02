@@ -1,0 +1,26 @@
+# GPU-342: enable in kustomization.yaml after the C Secret has synced from Vault.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recovery-controller
+  namespace: platform
+spec:
+  template:
+    spec:
+      initContainers:
+      - name: worker-stop-config
+        volumeMounts:
+        - {name: worker-stop-c, mountPath: /var/run/worker-stop/eks-c, readOnly: true}
+      containers:
+      - name: controller
+        volumeMounts:
+        - {name: worker-stop-c, mountPath: /var/run/worker-stop/eks-c, readOnly: true}
+      volumes:
+      - name: worker-stop-c
+        secret:
+          secretName: recovery-worker-stop-eks-c
+          defaultMode: 0440
+          items:
+          - {key: server, path: server}
+          - {key: ca.crt, path: ca.crt}
+          - {key: token, path: token}

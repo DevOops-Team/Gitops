@@ -108,6 +108,14 @@ API 주소·CA 변경은 스크립트 재실행 후 컨트롤러 재시작으로
    `devoops/worker-stop-verified` → relocator status의 동일 증거 → 펜싱 OLD_RUN_STOPPED → ACK → 재제출을 확인한다.
    권한/통신 실패·마감 초과는 종료 증거가 아니며 Held를 자동 해제하지 않는다.
 
-현재 A/B를 등록한다. C를 실제 가동하면 C의 전용 자격 증명·마운트·초기화 목록도 추가해야 한다.
+### EKS C 활성화 (GPU-342)
+
+C용 필수 볼륨은 `overlays/onprem/worker-stop-c.patch.yaml`에 준비되어 있다.
+현재 overlay는 A/B만 마운트한다. A/B/C 재생성 후 [Vault 인계 절차](../../platform/vault/recovery-worker-stop/README.md)에 따라
+세 워커의 새 값과 목적지 Secret을 대조하고 각 VSS의 Ready 및 SecretSynced를 확인한다.
+그 뒤 `overlays/onprem/kustomization.yaml`의 patches에서 `worker-stop.patch.yaml` 다음에
+`- path: worker-stop-c.patch.yaml`을 추가하고 롤아웃한다. C가 마운트되면 초기화 스크립트가 C를 등록한다.
+새 JobSet을 C에 허용하기 전에 C가 포함된 옛 실행 종료 증거, RR, 재제출과 새 세대의 첫 완료 step을 검증한다.
+
 미등록 워커가 seenClusters에 있으면 증거를 만들지 못하도록 실패하며 해당 워커를 무시하지 않는다.
 실제 토큰 발급·클러스터 Sync·EKS 왕복 시험은 이 코드 작성에서 수행하지 않았다.

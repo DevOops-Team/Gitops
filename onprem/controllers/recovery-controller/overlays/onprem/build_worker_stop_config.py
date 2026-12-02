@@ -10,7 +10,11 @@ def build(template, credential_root):
     config = json.loads(Path(template).read_text())
     root = Path(credential_root)
     workers = {}
-    for cluster in ('eks-a', 'eks-b'):
+    clusters = ['eks-a', 'eks-b']
+    # C is included when its staged volume is enabled by the overlay.
+    if (root / 'eks-c').is_dir():
+        clusters.append('eks-c')
+    for cluster in clusters:
         folder = root / cluster
         server = (folder / 'server').read_text().strip()
         url = urlsplit(server)
