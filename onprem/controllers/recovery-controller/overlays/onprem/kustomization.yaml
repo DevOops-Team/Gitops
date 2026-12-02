@@ -12,9 +12,9 @@ configMapGenerator:
   - build_worker_stop_config.py
   name: recovery-worker-stop-config
   namespace: platform
+# Add worker-stop-c.patch.yaml after the C Secret has synced from Vault (GPU-342).
 patches:
 - path: worker-stop.patch.yaml
-# Add worker-stop-c.patch.yaml after the C Secret has synced from Vault (GPU-342).
 - patch: |-
     apiVersion: apps/v1
     kind: Deployment
@@ -41,7 +41,7 @@ images:
   name: ghcr.io/devoops-team/aws-signing-helper
   newName: ghcr.io/devoops-team/aws-signing-helper
   newTag: 1.1.0
-- digest: sha256:c1bea867ec3d09f252338b82c9ac71f746dbae29b7bf2432b8ca1ee13444ccdf
+- digest: sha256:2ecb75de4223833a6cf5f02ab98facd91379729094f30ac83dd58c3f35c74012
   name: ghcr.io/devoops-team/recovery-controller
   newName: ghcr.io/devoops-team/recovery-controller
-  newTag: 2.19.0
+  newTag: 2.21.0
