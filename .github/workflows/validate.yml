@@ -47,7 +47,9 @@ jobs:
           python tools/vault/validate.py
 
       - name: Production rollout policy
-        run: python tools/check_rollout.py
+        run: |
+          python tools/check_rollout.py
+          python -m unittest discover -s tools/rollout/tests -v
 
   release-tools:
     name: release tools · test

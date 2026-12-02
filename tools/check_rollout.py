@@ -33,7 +33,15 @@ class RolloutTest(unittest.TestCase):
                 self.assertEqual(d.get("minReadySeconds"), 10)
                 self.assertEqual(d.get("progressDeadlineSeconds"), 180)
                 self.assertTrue(d["template"]["spec"]["containers"][0].get("readinessProbe"))
-                self.assertEqual(spec(resources, "PodDisruptionBudget")["maxUnavailable"], 1)
+                pdb = spec(resources, "PodDisruptionBudget")
+                self.assertEqual(pdb["maxUnavailable"], 1)
+                self.assertEqual(pdb["selector"], d["selector"])
+                pod = d["template"]["spec"]
+                terms = pod["affinity"]["podAntiAffinity"]["requiredDuringSchedulingIgnoredDuringExecution"]
+                self.assertTrue(any(t["topologyKey"] == "kubernetes.io/hostname"
+                                    and t["labelSelector"] == d["selector"] for t in terms))
+                probe = pod["containers"][0]["readinessProbe"]
+                self.assertTrue(any(key in probe for key in ("httpGet", "tcpSocket", "exec")))
 
     def test_recreate(self):
         for app in ("data/collector", "data/job-watcher", "controllers/recovery-controller"):

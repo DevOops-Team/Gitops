@@ -48,3 +48,5 @@ collector는 컨슈머 그룹 리밸런스를 줄이고 job-watcher는 이벤트
 1. Gitops main 이력에서 해당 앱의 실패한 `deploy(<앱>): <버전>` 커밋과 직전 정상 이미지 태그·digest를 확인한다.
 2. 최신 main 기준 복구 브랜치에서 `git revert <커밋 SHA>`를 실행한다. 해당 앱의 태그와 digest만 정상 버전으로 돌아가는지 확인하고 리뷰를 거쳐 main에 반영한다.
 3. Argo CD가 복구 커밋을 동기화한 뒤 Synced·Healthy, 가용 복제본 수와 서비스 응답을 확인한다. `kubectl rollout undo`로 바꾼 상태는 Argo CD selfHeal이 덮어쓰므로 사용하지 않는다.
+
+배포 전후 상태 점검과 정상·실패 배포 시험 순서는 [롤링 배포 검증](tools/rollout/README.md)을 따른다.
