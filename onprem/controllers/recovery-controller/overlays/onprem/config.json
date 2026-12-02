@@ -14,7 +14,8 @@
   "scheduler_policy_confirmed": true,
   "job_namespace": "training",
   "reconcile_seconds": 5,
-  "straggler_auto_migration_enabled": false,
+  "straggler_auto_migration_enabled": true,
+  "dispatcher_capacity_url": "http://dispatcher-capacity.platform.svc:8081/v1/recovery-capacity",
   "watchdog": {
     "enabled": false
   },
@@ -48,6 +49,10 @@
     "progress_producers": [
       "training"
     ]
+  },
+  "self_fence_input": {
+    "enabled": true,
+    "producer_contract_confirmed": true
   },
   "worker_stop_input": {
     "enabled": true
