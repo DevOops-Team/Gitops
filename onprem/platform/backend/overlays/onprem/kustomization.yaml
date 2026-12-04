@@ -12,10 +12,10 @@ images:
   name: ghcr.io/devoops-team/backend
   newName: ghcr.io/devoops-team/backend
   newTag: 1.19.0
-- digest: sha256:d3bf0652c92d0cb24ed60fd9599b3779582a6f8ee59b7bb1945dd93507f72213
+- digest: sha256:2544c267334091a7195e183aaa977f81c102f0916d9a574eab3e9c5563803774
   name: ghcr.io/devoops-team/checkpoint
   newName: ghcr.io/devoops-team/checkpoint
-  newTag: 1.19.0
+  newTag: 1.20.0
 - digest: sha256:a83b3bdf9e4a93b32f123081b090b83d0b3d207764c1b170448cdb7bacc0e4bf
   name: ghcr.io/devoops-team/trainer
   newName: ghcr.io/devoops-team/trainer
