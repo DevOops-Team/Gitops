@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
 - ../../base
 images:
-- digest: sha256:211f8cd7d5328a6189d7e60ce874f2ec7a8ca3de030cca492bf830a2729b320e
+- digest: sha256:ad3192d3a0800da6fe9d5e029c5b8b6590a6f5c2bdf18cd62b7ca023dc4b2af8
   name: ghcr.io/devoops-team/collector
   newName: ghcr.io/devoops-team/collector
-  newTag: 1.19.0
+  newTag: 1.21.0
