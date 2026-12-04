@@ -1,6 +1,6 @@
 # Backend가 학습 namespace에서 쓰는 리소스만 연다 (GPU-294).
 # Backend는 client-go dynamic client로 jobsets(생성 · 조회 · 삭제) · kueue workloads(조회) · events(조회)만 다룬다
-#   — Backend 레포 internal/repository/kube.go의 GVR. leases · localqueues · batch jobs · pods는 쓰지 않아 뺐다.
+#   — Backend 레포 internal/repository/kube.go의 GVR. leases · localqueues · batch jobs는 쓰지 않아 뺐다. nodes/pods의 GPU 현황 조회는 아래 별도 ClusterRole.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -45,6 +45,31 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: backend-training
+subjects:
+- kind: ServiceAccount
+  name: backend
+  namespace: platform
+
+---
+# GPU-353: 모든 namespace의 GPU 예약을 포함해 노드별 실제 요청량을 계산한다.
+# 읽기 전용 nodes/pods list만 허용하며 secrets·exec·리소스 변경 권한은 추가하지 않는다.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: backend-gpu-inventory
+rules:
+- apiGroups: ['']
+  resources: [nodes, pods]
+  verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: backend-gpu-inventory
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: backend-gpu-inventory
 subjects:
 - kind: ServiceAccount
   name: backend
