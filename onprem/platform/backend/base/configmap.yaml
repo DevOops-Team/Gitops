@@ -19,3 +19,7 @@ data:
   PGUSER: backend_ro
   PGSSLMODE: prefer
   PGCONNECT_TIMEOUT: "5"
+  # GPU-353: 온프레미스 Kubernetes 노드와 일치하는 DCGM 지표만 조회한다.
+  # Prometheus Agent는 query API가 없으므로 저장소 Mimir의 Prometheus query 경로를 사용한다.
+  GPU_METRICS_URL: http://172.30.0.35:9009/prometheus
+  GPU_CLUSTER: onprem-manager
