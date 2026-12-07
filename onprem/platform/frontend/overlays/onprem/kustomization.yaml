@@ -5,7 +5,7 @@ resources:
 - certificate.yaml
 - ingress.yaml
 images:
-- digest: sha256:b5cbc169cc0d77a605c22e4d3152282320068c104b391b2c951170c1fa1a4104
+- digest: sha256:5101e0561c0472eb1a28d993caf21359b2eea1333bd97d237dc8969420b248e2
   name: ghcr.io/devoops-team/frontend
   newName: ghcr.io/devoops-team/frontend
-  newTag: 1.20.2
+  newTag: 1.20.3
