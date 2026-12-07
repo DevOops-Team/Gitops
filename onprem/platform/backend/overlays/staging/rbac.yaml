@@ -1,0 +1,31 @@
+# staging backend는 training namespace를 읽기만 한다 (GPU-326). 작업 목록 · 타임라인 조회용.
+# create · update · patch · delete가 없어서 제출하면 JobSet 생성이 403으로 막힌다.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: backend-staging-read
+  namespace: training
+rules:
+- apiGroups: [jobset.x-k8s.io]
+  resources: [jobsets]
+  verbs: [get, list, watch]
+- apiGroups: [kueue.x-k8s.io]
+  resources: [workloads]
+  verbs: [get, list, watch]
+- apiGroups: ['']
+  resources: [events]
+  verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: backend-staging-read
+  namespace: training
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: backend-staging-read
+subjects:
+- kind: ServiceAccount
+  name: backend
+  namespace: staging

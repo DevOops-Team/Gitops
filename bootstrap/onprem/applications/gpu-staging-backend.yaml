@@ -1,0 +1,32 @@
+# 온프레 상시 스테이징 backend (GPU-326). develop = 스테이징, main = 운영 (ADR-20).
+# Gitops develop을 본다: Backend develop CI의 배포 봇이 develop의 overlays/staging digest를 갱신하면 자동 반영.
+# 같은 digest가 Backend main 머지 때 운영 overlays/onprem으로 승격된다 (재빌드 없음).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gpu-staging-backend
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+spec:
+  project: gpu-platform
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=false     # namespace staging은 gpu-foundation (onprem/platform/namespaces)
+    - FailOnSharedResource=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  source:
+    repoURL: https://github.com/DevOops-Team/Gitops.git
+    targetRevision: develop
+    path: onprem/platform/backend/overlays/staging
