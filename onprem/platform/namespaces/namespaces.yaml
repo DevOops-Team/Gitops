@@ -42,3 +42,9 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: vault-secrets-operator-system
+---
+# 온프레 상시 스테이징 (GPU-326): frontend · backend만, Gitops develop 기준. 쓰기 경로를 끊은 읽기 전용
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
