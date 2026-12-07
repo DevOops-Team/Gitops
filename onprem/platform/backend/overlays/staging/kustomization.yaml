@@ -5,10 +5,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- app          # namespace staging으로 옮긴 backend
-- rbac.yaml    # training namespace 읽기 전용 Role (namespace를 바꾸지 않으려고 app 밖에 둔다)
+- app
+- rbac.yaml
 images:
-- digest: sha256:9550bb07b8bb2c11accb76fb7f00a7dec9b5b02134f0cf6bf7ec3f124a104cfd
+- digest: sha256:62b0c9e0c6699f5b3982769cec0383bd8418457ce55a42b56f7a68afc6adaf51
   name: ghcr.io/devoops-team/backend
   newName: ghcr.io/devoops-team/backend
-  newTag: 1.22.1
