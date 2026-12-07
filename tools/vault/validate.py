@@ -88,16 +88,16 @@ def main():
         assert d['spec']['refreshAfter'] == '60s'
     ghcr = [d for d in docs if d['kind'] == 'VaultStaticSecret'
             and d['spec']['destination']['name'] == 'ghcr-pull']
-    assert len(ghcr) == 3
-    assert {d['metadata']['namespace'] for d in ghcr} == {'platform', 'data-system', 'monitoring'}
+    assert len(ghcr) == 4
+    assert {d['metadata']['namespace'] for d in ghcr} == {'platform', 'data-system', 'monitoring', 'staging'}
     for d in ghcr:
         assert d['spec']['vaultAuthRef'] == 'ghcr-pull-sync'
         assert 'type' not in d['spec']['destination']  # create:false로 기존 타입 유지
         assert not d['spec']['destination'].get('overwrite', False)
     auths = [d for d in docs if d['kind'] == 'VaultAuth'
              and d['metadata']['name'] == 'ghcr-pull-sync']
-    assert len(auths) == 3
-    assert {d['metadata']['namespace'] for d in auths} == {'platform', 'data-system', 'monitoring'}
+    assert len(auths) == 4
+    assert {d['metadata']['namespace'] for d in auths} == {'platform', 'data-system', 'monitoring', 'staging'}
     for d in auths:
         assert d['spec']['vaultConnectionRef'] == 'vault-vm'
         assert d['spec']['kubernetes']['role'] == d['metadata']['namespace'] + '-ghcr-pull-sync'
@@ -144,7 +144,7 @@ def main():
     assert binding['roleRef']['name'] == 'vault-recovery-worker-stop-tokenreview'
     assert {s['name'] for s in binding['subjects']} == {name + '-sync' for name in stop_targets}
     assert all(s['kind'] == 'ServiceAccount' and s['namespace'] == 'platform' for s in binding['subjects'])
-    assert count == 47
+    assert count == 50
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]
