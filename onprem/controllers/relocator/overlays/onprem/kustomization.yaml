@@ -8,7 +8,7 @@ images:
   name: ghcr.io/devoops-team/aws-signing-helper
   newName: ghcr.io/devoops-team/aws-signing-helper
   newTag: 1.1.0
-- digest: sha256:ab758b0c075ed270373410409238db9b9d648b7851065344b15e40babf8c0b7c
+- digest: sha256:9e386df68195a18f76977acae9b473366a6a795f2349938999808b36ab5e8f08
   name: ghcr.io/devoops-team/relocator
   newName: ghcr.io/devoops-team/relocator
-  newTag: 2.27.1
+  newTag: 2.29.0
