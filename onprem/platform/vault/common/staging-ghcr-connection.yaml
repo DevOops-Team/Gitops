@@ -1,0 +1,10 @@
+# 공개 CA Secret vault-vm-ca (key ca.crt)는 IaC bootstrap에서 준비한다.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultConnection
+metadata:
+  name: vault-vm
+  namespace: staging
+spec:
+  address: https://vault.devoops.internal:8200
+  skipTLSVerify: false
+  caCertSecretRef: vault-vm-ca

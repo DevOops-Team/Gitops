@@ -6,6 +6,7 @@
 |---|---|---|---|
 | platform | ghcr-pull / .dockerconfigjson | onprem/platform/ghcr-pull | platform-ghcr-pull-read / platform-ghcr-pull-sync |
 | data-system | ghcr-pull / .dockerconfigjson | onprem/data-system/ghcr-pull | data-system-ghcr-pull-read / data-system-ghcr-pull-sync |
+| staging | ghcr-pull / .dockerconfigjson | onprem/staging/ghcr-pull | staging-ghcr-pull-read / staging-ghcr-pull-sync |
 
 namespace별 SA·VaultAuth 이름은 `ghcr-pull-sync`다. 기존 common이 관리하는 각 namespace의
 `vault-vm` VaultConnection과 `vault-vm-ca`를 재사용한다. Vault role 이름은 auth/onprem 내에서
@@ -64,3 +65,9 @@ vault write auth/onprem/role/platform-ghcr-pull-sync \
   이번 Gitops 커밋이 IaC 실행 설정을 자동 변경하지는 않는다.
 - 실패 시 VSS 동기화를 중단하고 원본 백업과 비교한다. VSS 삭제는 값 복원이 아니며 기존 Secret은 삭제하지 않는다.
 - 등록·검증 후 비밀값 임시 복사본은 팀의 보관/삭제 절차로 정리한다.
+
+## staging 인계 선행 조건 (GPU-326)
+
+- staging의 기존 ghcr-pull, KV 값과 읽기 정책·role을 확인한다.
+- staging/vault-vm-ca에는 현재 vault.devoops.internal이 사용하는 HA 공개 CA를 준비한다. 이전 platform 인증서를 그대로 복사하지 않는다. VaultConnection은 기존 HA DNS와 TLS 검증을 사용한다.
+- gpu-vault-connections를 먼저 수동 Sync하고 연결을 확인한 뒤 gpu-vault-ghcr-pull을 수동 Sync한다. staging VaultStaticSecret의 SecretSynced와 기존 Secret UID·타입·데이터 해시를 확인한다.
