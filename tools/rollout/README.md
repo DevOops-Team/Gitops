@@ -28,6 +28,17 @@ frontend는 세 이름을 frontend로 바꾼다. dispatcher·relocator는 Servic
 4. 실패한 deploy(backend) 커밋만 되돌리는 feature → develop → main PR을 반영한다. 태그와 digest가 모두 직전 정상 이미지인지 확인한다. kubectl rollout undo는 selfHeal과 충돌한다.
 5. after-recovery.json과 HTTP 기록을 수집해 3/3 복구를 확인한다. 시험 시각·Git SHA·이미지 digest·Pod 교체 이력·HTTP 실패 건수·복구 시간을 티켓에 남긴다.
 
+## 스테이징 (frontend · backend)
+
+`staging` namespace에 frontend · backend가 운영과 같은 롤링 조건(replicas 3 · required anti-affinity · PDB)으로 상시 떠 있다. Argo `gpu-staging-frontend` · `gpu-staging-backend`가 Gitops **develop**의 `overlays/staging`을 본다.
+
+- 이미지: Backend · Frontend develop push → 이미지 `sha-<7자리>` push → 배포 봇이 Gitops develop `overlays/staging` digest 갱신. main 머지 때 같은 digest에 X.Y.Z 태그만 붙여 `overlays/onprem`으로 승격한다(재빌드 없음).
+- 읽기 전용: AWS 자격 없음 · `KAFKA_BOOTSTRAP` 비움 · training namespace get/list/watch만. 제출은 실패해야 정상이다. DB는 아직 연결하지 않았다(`PGHOST` 비움).
+- 접속: Ingress가 없다. `kubectl -n staging port-forward svc/frontend 8080:3000` 후 http://localhost:8080.
+- 위 시험(정상 롤링 · 실패 이미지 · revert)은 staging에서 먼저 한다. 점검은 `--namespace staging --application gpu-staging-backend`로 같은 도구를 쓴다. 실패 이미지 시험의 deploy 커밋과 revert는 Gitops develop에 올린다.
+- `ghcr-pull` Secret은 아직 Vault 동기화 대상이 아니다. namespace를 만든 뒤 platform의 Secret을 복사해 넣는다(값을 출력하지 않음). Vault 인계는 후속.
+- `tools/check_rollout.py`의 StagingTest가 운영과 같은 롤링 조건과 쓰기 차단(Secret 참조 · 쓰기 verb 없음)을 검사한다.
+
 ## 한계
 
 이 도구는 현재 시점의 배포 완료 상태를 확인한다. 내부 처리 루프·Kueue 작업·외부 DB/S3 기능을 검증하지 않는다. dispatcher TCP 및 relocator 프로세스·사이드카 readiness는 내부 루프 정지를 감지하지 못한다. Ready 엔드포인트 수는 고유 IP 주소 수이며 dual-stack에서 Pod 수와 다를 수 있다.

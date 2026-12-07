@@ -18,6 +18,8 @@ spec:
   - server: https://kubernetes.default.svc
     namespace: platform
   - server: https://kubernetes.default.svc
+    namespace: staging         # 온프레 상시 스테이징 frontend · backend (GPU-326, Gitops develop)
+  - server: https://kubernetes.default.svc
     namespace: training
   - server: https://kubernetes.default.svc
     namespace: ingress-system

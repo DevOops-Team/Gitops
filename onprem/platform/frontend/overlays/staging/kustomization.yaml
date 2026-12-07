@@ -1,0 +1,30 @@
+# 온프레 상시 스테이징 frontend (GPU-326). Argo gpu-staging-frontend가 Gitops develop을 본다.
+# nginx가 /api를 staging backend로 넘긴다. Ingress는 아직 없다: kubectl -n staging port-forward svc/frontend로 접속한다.
+# 이 파일의 images 항목은 Frontend develop CI의 배포 봇이 갱신한다 (sha-<develop sha>@digest).
+# 같은 digest가 main 머지 때 재빌드 없이 운영 overlays/onprem으로 승격된다.
+# replicas 3 · required anti-affinity는 base 그대로 (롤링 시험을 운영과 같은 조건에서).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging
+resources:
+- ../../base
+patches:
+- patch: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata: {name: frontend}
+    spec:
+      template:
+        spec:
+          containers:
+          - name: frontend
+            env:
+            - name: BACKEND_URL
+              value: http://backend.staging.svc.cluster.local:8000
+  target:
+    kind: Deployment
+    name: frontend
+images:
+- digest: sha256:7ebd12b22ccb4ef85a384a2548fb612c282b3ff57443f76f433e73cae64d7655
+  name: ghcr.io/devoops-team/frontend
+  newName: ghcr.io/devoops-team/frontend

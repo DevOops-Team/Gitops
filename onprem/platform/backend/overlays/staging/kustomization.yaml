@@ -1,0 +1,13 @@
+# 온프레 상시 스테이징 backend (GPU-326). Argo gpu-staging-backend가 Gitops develop을 본다.
+# 읽기 전용: 화면 · 조회만 운영과 같게 돌고, 제출 같은 쓰기 경로는 세 겹으로 막는다 (app/kustomization.yaml).
+# 이 파일의 images 항목은 Backend develop CI의 배포 봇이 갱신한다 (sha-<develop sha>@digest).
+# 같은 digest가 main 머지 때 재빌드 없이 운영 overlays/onprem으로 승격된다.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- app
+- rbac.yaml
+images:
+- digest: sha256:62b0c9e0c6699f5b3982769cec0383bd8418457ce55a42b56f7a68afc6adaf51
+  name: ghcr.io/devoops-team/backend
+  newName: ghcr.io/devoops-team/backend

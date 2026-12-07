@@ -1,0 +1,59 @@
+# staging backend 본체 (GPU-326). base를 namespace staging으로 옮기고 쓰기 경로를 끊는다.
+#   1. AWS 자격 없음: aws-auth sidecar · backend-aws-identity를 쓰지 않는다 → S3 업로드 · 펜싱 DynamoDB가 실패한다.
+#      AWS_EC2_METADATA_SERVICE_ENDPOINT(127.0.0.1:9911)는 그대로 둬서 다른 자격 경로를 찾지 않게 한다.
+#      S3_BUCKET은 Backend가 필수로 요구해서(config.Load) 자리표시 값만 넣는다.
+#   2. KAFKA_BOOTSTRAP 비움 → job.submitted를 보내지 않는다 (Backend config: 빈 값 = 이벤트 없음).
+#   3. training namespace에 get/list/watch만 (../rbac.yaml) → JobSet 생성 403.
+# DB: 처음엔 PGHOST를 비워 클러스터 상태만 본다. backend-db Secret이 Vault(platform 전용 role)로 동기화돼서
+#     staging에 넣으려면 Vault role 추가가 필요하다 (후속). 연결하면 운영 gpuf_data를 backend_ro(읽기 전용)로 읽는다.
+# replicas 3 · required anti-affinity는 base 그대로: 롤링 시험을 운영과 같은 조건에서 한다.
+# anti-affinity는 같은 namespace Pod끼리만 보므로 운영 backend와 자리를 다투지 않는다.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging
+resources:
+- ../../../base
+patches:
+# base rbac.yaml은 training의 쓰기 권한 + platform SA 바인딩이라 뺀다 (대신 ../rbac.yaml)
+- target: {kind: Role, name: backend-training}
+  patch: |
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata: {name: backend-training}
+- target: {kind: RoleBinding, name: backend-training}
+  patch: |
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata: {name: backend-training}
+- target: {kind: ConfigMap, name: backend-config}
+  patch: |
+    apiVersion: v1
+    kind: ConfigMap
+    metadata: {name: backend-config}
+    data:
+      KAFKA_BOOTSTRAP: ""
+      PGHOST: ""
+- target: {kind: Deployment, name: backend}
+  patch: |
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata: {name: backend}
+    spec:
+      template:
+        spec:
+          initContainers:
+          - name: aws-auth
+            $patch: delete
+          volumes:
+          - name: aws-cert
+            $patch: delete
+          containers:
+          - name: backend
+            env:
+            - name: S3_BUCKET
+              value: staging-no-aws
+              valueFrom: null
+            - name: PGPASSWORD
+              $patch: delete
