@@ -1,0 +1,13 @@
+{
+  "bound_service_account_names": [
+    "backend-operator-db-sync"
+  ],
+  "bound_service_account_namespaces": [
+    "platform"
+  ],
+  "token_policies": [
+    "backend-operator-db-read"
+  ],
+  "token_ttl": "10m",
+  "token_max_ttl": "1h"
+}
