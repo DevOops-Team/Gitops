@@ -152,6 +152,9 @@ Vault의 실제 값 일치는 미확인이므로 담당자와 시간 합의 후 
 | tempo-s3-cert / onprem/monitoring/tempo-s3-cert | tempo-s3-cert-sync | monitoring-tempo-s3-cert-sync / monitoring-tempo-s3-cert-read |
 | loki-s3-cert / onprem/monitoring/loki-s3-cert | loki-s3-cert-sync | monitoring-loki-s3-cert-sync / monitoring-loki-s3-cert-read |
 | mimir-s3-cert / onprem/monitoring/mimir-s3-cert | mimir-s3-cert-sync | monitoring-mimir-s3-cert-sync / monitoring-mimir-s3-cert-read |
+| site-evidence-cert / onprem/monitoring/site-evidence-cert | site-evidence-cert-sync | monitoring-site-evidence-cert-sync / monitoring-site-evidence-cert-read |
+
+`site-evidence-cert`(2026-12-08, GPU-220)는 S3용이 아니라 `site-evidence-exporter`의 Roles Anywhere 인증서다(ec2 Describe 읽기 전용). 기존 Secret이 없는 새 인증서라 인계가 아니고, VSS가 `create: true`로 Secret을 만든다. 순서: IaC 플레이북(정책 · role) → KV 등록(인증서를 가진 사람이 직접) → `connections` · `site-evidence-cert` 앱 Sync → Secret 생성 확인 → Monitoring에서 exporter 등록.
 
 각 KV key는 `client.pem`, `client.key`이며 원본 PEM 문자열을 그대로 보관한다.
 태림 담당 후속 PR에서 SA/VaultAuth/VSS 및 TokenReview binding의 세 SA를 추가한다.
