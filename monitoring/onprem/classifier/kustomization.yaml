@@ -30,6 +30,13 @@ patches:
     - op: add
       path: /spec/template/spec/containers/0/env/-
       value: {name: ENABLED_SIGNALS, value: "xid,pod_exit,node_lost,site,job_failed,straggler,spot"}
+    # HOLD 증거 재조회 켜기(GPU-365, Monitoring v1.71.0). 두 값이 다 있어야 켜지고, 토픽이 없으면 읽기에 실패하니 토픽부터 만든다(12/08 생성됨)
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value: {name: RECHECK_REQUEST_TOPIC, value: recovery.evidence.request}
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value: {name: RECHECK_RESULT_TOPIC, value: recovery.evidence.result}
   target:
     kind: Deployment
     name: classifier
