@@ -41,7 +41,7 @@ images:
   name: ghcr.io/devoops-team/aws-signing-helper
   newName: ghcr.io/devoops-team/aws-signing-helper
   newTag: 1.1.0
-- digest: sha256:9a5febae48241f6801367b6f0acb8011979297371a9ccc839bf3ad8dd7a7a5a3
+- digest: sha256:318a021fe4fac4a5afb780530391e1e0362e12b57dd3db78f1c527d4efb1ea45
   name: ghcr.io/devoops-team/recovery-controller
   newName: ghcr.io/devoops-team/recovery-controller
-  newTag: 2.30.5
+  newTag: 2.31.0
