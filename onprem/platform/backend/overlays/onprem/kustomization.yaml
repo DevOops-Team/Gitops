@@ -8,10 +8,10 @@ images:
   name: ghcr.io/devoops-team/aws-signing-helper
   newName: ghcr.io/devoops-team/aws-signing-helper
   newTag: 1.1.0
-- digest: sha256:d17ae45adcce23e5209a9580f45369b367548058aa4c3386b559163f7fda462b
+- digest: sha256:455e30a8c1788744d9a5390afcbf1ee0262ad4ac2a6032b89e31b4e46981d5e4
   name: ghcr.io/devoops-team/backend
   newName: ghcr.io/devoops-team/backend
-  newTag: 1.28.0
+  newTag: 1.28.1
 - digest: sha256:2544c267334091a7195e183aaa977f81c102f0916d9a574eab3e9c5563803774
   name: ghcr.io/devoops-team/checkpoint
   newName: ghcr.io/devoops-team/checkpoint
