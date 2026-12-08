@@ -1,0 +1,22 @@
+# 모니터링 클러스터 site-evidence-exporter의 Roles Anywhere 인증서(key client.pem · client.key, GPU-220).
+# VPN 단절과 EKS 장애를 가르려고 AWS API(ec2 Describe 읽기 전용)에 붙을 때 쓴다 — Monitoring docs/classifier.md 10절.
+# S3 인증서 세 개와 달리 기존 Secret이 없는 새 인증서라 Secret을 여기서 만든다(create: true).
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: site-evidence-cert-sync
+  namespace: monitoring
+spec:
+  vaultAuthRef: site-evidence-cert-sync
+  mount: devoops
+  type: kv-v2
+  path: onprem/monitoring/site-evidence-cert
+  refreshAfter: 60s
+  destination:
+    create: true
+    overwrite: false      # 같은 이름의 Secret이 이미 있으면 덮어쓰지 않고 멈춘다
+    type: Opaque
+    name: site-evidence-cert
+    transformation:
+      excludeRaw: true
+# rolloutRestartTargets 없음: 사이드카(credential-helper)가 인증서 파일을 읽어 쓰므로 갱신 뒤 재시작은 손으로 한다.

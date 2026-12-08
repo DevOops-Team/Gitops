@@ -141,6 +141,27 @@ spec:
     role: monitoring-mimir-s3-cert-sync
     serviceAccount: mimir-s3-cert-sync
 ---
+# site-evidence-exporter 인증서(Roles Anywhere, ec2 Describe 읽기 전용) Secret site-evidence-cert 동기화용 (GPU-220).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: site-evidence-cert-sync
+  namespace: monitoring
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: site-evidence-cert-sync
+  namespace: monitoring
+spec:
+  vaultConnectionRef: vault-vm
+  method: kubernetes
+  mount: monitoring
+  kubernetes:
+    role: monitoring-site-evidence-cert-sync
+    serviceAccount: site-evidence-cert-sync
+---
 # 외부 Vault가 로그인 client JWT로 monitoring API에 TokenReview할 때 필요한 권한만 부여.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -213,4 +234,17 @@ roleRef:
 subjects:
 - kind: ServiceAccount
   name: mimir-s3-cert-sync
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-monitoring-site-evidence-cert-tokenreview
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: vault-monitoring-tokenreview
+subjects:
+- kind: ServiceAccount
+  name: site-evidence-cert-sync
   namespace: monitoring
