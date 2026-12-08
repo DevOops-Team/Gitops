@@ -1,7 +1,7 @@
 # collector (수집기)
 
 관리 클러스터 `data-system/collector`, Pod 1개. 로직은 Data `collector/`(김현수), 배포는 여기서 한다 (GPU-178).
-Kafka 토픽 5개를 읽어 데이터 DB(`172.30.0.50`, `gpuf_data`)의 `data` 스키마에 저장한다.
+Kafka 토픽 6개(`base/configmap.yaml`의 `KAFKA_TOPICS`)를 읽어 데이터 DB(`172.30.0.50`, `gpuf_data`)의 `data` 스키마에 저장한다.
 
 ## 미리 필요한 것
 
