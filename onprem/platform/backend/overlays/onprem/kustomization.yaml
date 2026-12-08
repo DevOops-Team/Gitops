@@ -12,14 +12,13 @@ images:
   name: ghcr.io/devoops-team/backend
   newName: ghcr.io/devoops-team/backend
   newTag: 1.28.1
-- digest: sha256:2544c267334091a7195e183aaa977f81c102f0916d9a574eab3e9c5563803774
+- digest: sha256:dc16ef1b2e02080f4cdc72644f1a732d333a557f09bfc1f1f1d3e9bbec5efe5b
   name: ghcr.io/devoops-team/checkpoint
   newName: ghcr.io/devoops-team/checkpoint
-  newTag: 1.20.0
-- digest: sha256:721a55ab63c3a1840380f3c56bc6ddc44b94b729a8731f0c4a5ad534e5b58beb
+  newTag: 1.24.0
+- digest: sha256:8390c344655a344f2f88ce014308a889e4c6c5bae4bdd94fc2699f23cf9b93f7
   name: ghcr.io/devoops-team/trainer
   newName: ghcr.io/devoops-team/trainer
-  newTag: 1.22.0
-
+  newTag: 1.24.0
 patches:
 - path: hold-control.patch.yaml
