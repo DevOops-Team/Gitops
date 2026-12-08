@@ -9,3 +9,6 @@ images:
   name: ghcr.io/devoops-team/frontend
   newName: ghcr.io/devoops-team/frontend
   newTag: 1.25.0
+
+patches:
+- path: hold-control.patch.yaml

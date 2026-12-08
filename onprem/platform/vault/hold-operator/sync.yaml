@@ -1,0 +1,25 @@
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: hold-operator-sync
+  namespace: platform
+spec:
+  vaultAuthRef: hold-operator-sync
+  mount: devoops
+  type: kv-v2
+  path: onprem/platform/hold-operator
+  refreshAfter: 60s
+  destination:
+    create: true
+    overwrite: false
+    name: hold-operator
+    type: Opaque
+    transformation:
+      excludeRaw: true
+      excludes: [".*"]
+      templates:
+        backend-token:
+          text: '{{ get .Secrets "backend-token" }}'
+        htpasswd:
+          text: '{{ get .Secrets "htpasswd" }}'
+# First Sync before consumers. Rotation requires a coordinated rollout; no automatic restarts.

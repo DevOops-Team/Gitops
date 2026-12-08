@@ -1,0 +1,13 @@
+{
+  "bound_service_account_names": [
+    "hold-operator-sync"
+  ],
+  "bound_service_account_namespaces": [
+    "platform"
+  ],
+  "token_policies": [
+    "hold-operator-read"
+  ],
+  "token_ttl": "10m",
+  "token_max_ttl": "1h"
+}

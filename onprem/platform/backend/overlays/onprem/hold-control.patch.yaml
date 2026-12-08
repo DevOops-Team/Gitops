@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: platform
+spec:
+  template:
+    spec:
+      containers:
+      - name: backend
+        env:
+        - name: HOLD_CONTROL_ENABLED
+          value: "true"
+        - name: HOLD_OPERATOR_ACTOR
+          value: web-operator
+        - name: HOLD_EVIDENCE_REQUEST_TOPIC
+          value: recovery.evidence.request
+        - name: HOLD_OPERATOR_TOKEN
+          valueFrom:
+            secretKeyRef: {name: hold-operator, key: backend-token}

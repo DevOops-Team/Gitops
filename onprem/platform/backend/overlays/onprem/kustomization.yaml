@@ -20,3 +20,5 @@ images:
   name: ghcr.io/devoops-team/trainer
   newName: ghcr.io/devoops-team/trainer
   newTag: 1.24.0
+patches:
+- path: hold-control.patch.yaml

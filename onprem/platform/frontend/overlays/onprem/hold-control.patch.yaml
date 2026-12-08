@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: platform
+spec:
+  template:
+    spec:
+      volumes:
+      - name: hold-operator
+        secret:
+          secretName: hold-operator
+          defaultMode: 0444
+          items:
+          - {key: htpasswd, path: htpasswd}
+      containers:
+      - name: frontend
+        env:
+        - name: HOLD_OPERATOR_TOKEN
+          valueFrom:
+            secretKeyRef: {name: hold-operator, key: backend-token}
+        - name: HOLD_PUBLIC_ORIGIN
+          value: https://devoops.site
+        volumeMounts:
+        - {name: hold-operator, mountPath: /etc/hold-operator, readOnly: true}

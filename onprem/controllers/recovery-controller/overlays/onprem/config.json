@@ -56,5 +56,11 @@
   },
   "worker_stop_input": {
     "enabled": true
+  },
+  "hold_control": {
+    "enabled": true,
+    "request_topic": "recovery.evidence.request",
+    "result_topic": "recovery.evidence.result",
+    "snapshot_seconds": 30
   }
 }
