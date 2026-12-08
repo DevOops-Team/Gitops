@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
 - ../../base
 images:
-- digest: sha256:6a39028392f6a835ac48dd6864c058d1f6ff280da555fb82aaee2c8b0228e187
+- digest: sha256:2a9ca2ffe07a540c0681c761e6c0eaa8c793f4cdf7b99f4aa595b1276f14c3c7
   name: ghcr.io/devoops-team/job-watcher
   newName: ghcr.io/devoops-team/job-watcher
-  newTag: 1.19.0
+  newTag: 1.24.0
