@@ -1,0 +1,20 @@
+# Runtime auth pool uses a dedicated least-privilege role, separate from backend_ro.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: platform
+spec:
+  template:
+    spec:
+      containers:
+      - name: backend
+        env:
+        - name: OPERATOR_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: backend-operator-db
+              key: OPERATOR_DATABASE_URL
+              # First install: keep training available until manual Vault Sync.
+              # Backend denies admin routes with 503 when auth DSN is absent.
+              optional: true

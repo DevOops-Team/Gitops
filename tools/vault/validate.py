@@ -45,7 +45,7 @@ def main():
                     schemas[(crd['spec']['names']['kind'], entry['name'])] = entry['schema']['openAPIV3Schema']
 
     docs = []
-    for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'recovery-worker-stop', 'ghcr-pull', 'hold-operator']:
+    for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'recovery-worker-stop', 'ghcr-pull', 'hold-operator', 'backend-operator-db']:
         docs.extend(build(f'onprem/platform/vault/{path}'))
     for path in ['connections', 'alertmanager', 'grafana', 'postgres-exporter', 'ghcr-pull',
                  'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert', 'site-evidence-cert']:
@@ -69,6 +69,14 @@ def main():
                 transform = doc['spec']['destination']['transformation']
                 assert transform['excludes'] == ['.*']
                 assert set(transform['templates']) == {'backend-token', 'htpasswd'}
+            elif doc['metadata']['name'] == 'backend-operator-db-sync':
+                assert doc['metadata']['namespace'] == 'platform'
+                assert doc['spec']['destination']['create'] is True
+                assert doc['spec']['destination']['overwrite'] is False
+                assert doc['spec']['destination']['type'] == 'Opaque'
+                transform = doc['spec']['destination']['transformation']
+                assert transform['excludes'] == ['.*']
+                assert set(transform['templates']) == {'OPERATOR_DATABASE_URL'}
             elif doc['metadata']['name'] == 'site-evidence-cert-sync':    # 기존 Secret이 없는 새 인증서 (GPU-220)
                 assert doc['metadata']['namespace'] == 'monitoring'
                 assert doc['spec']['destination']['create'] is True
@@ -158,11 +166,21 @@ def main():
     assert binding['roleRef']['name'] == 'vault-recovery-worker-stop-tokenreview'
     assert {s['name'] for s in binding['subjects']} == {name + '-sync' for name in stop_targets}
     assert all(s['kind'] == 'ServiceAccount' and s['namespace'] == 'platform' for s in binding['subjects'])
-    assert count == 54
+    assert count == 56
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]
-    assert len(apps) == 19
+    assert len(apps) == 20
+    auth_app = next(a for a in apps if a['metadata']['name'] == 'gpu-vault-backend-operator-db')
+    assert auth_app['spec']['source']['path'] == 'onprem/platform/vault/backend-operator-db'
+    assert auth_app['spec']['source']['targetRevision'] == 'main'
+    assert auth_app['spec']['destination'] == {'server': 'https://kubernetes.default.svc', 'namespace': 'platform'}
+    runtime = next(d for d in build('onprem/platform/backend/overlays/onprem') if d['kind'] == 'Deployment')
+    backend = next(c for c in runtime['spec']['template']['spec']['containers'] if c['name'] == 'backend')
+    auth_env = next(e for e in backend['env'] if e['name'] == 'OPERATOR_DATABASE_URL')
+    assert auth_env == {'name': 'OPERATOR_DATABASE_URL', 'valueFrom': {'secretKeyRef': {
+        'name': 'backend-operator-db', 'key': 'OPERATOR_DATABASE_URL', 'optional': True}}}
+    assert not any(e['name'] == 'OPERATOR_ADMIN_DATABASE_URL' for e in backend['env'])
     stop_app = next(a for a in apps if a['metadata']['name'] == 'gpu-vault-recovery-worker-stop')
     assert stop_app['spec']['destination'] == {'server': 'https://kubernetes.default.svc', 'namespace': 'platform'}
     assert stop_app['spec']['source']['targetRevision'] == 'main'

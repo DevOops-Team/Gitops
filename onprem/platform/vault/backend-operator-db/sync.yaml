@@ -1,0 +1,22 @@
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: backend-operator-db-sync
+  namespace: platform
+spec:
+  vaultAuthRef: backend-operator-db-sync
+  mount: devoops
+  type: kv-v2
+  path: onprem/platform/backend-operator-db
+  refreshAfter: 60s
+  destination:
+    create: true
+    overwrite: false
+    name: backend-operator-db
+    type: Opaque
+    transformation:
+      excludeRaw: true
+      excludes: [".*"]
+      templates:
+        OPERATOR_DATABASE_URL:
+          text: '{{ get .Secrets "OPERATOR_DATABASE_URL" }}'
