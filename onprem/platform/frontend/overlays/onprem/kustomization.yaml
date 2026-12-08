@@ -5,10 +5,10 @@ resources:
 - certificate.yaml
 - ingress.yaml
 images:
-- digest: sha256:f233aeeb37e423b5895ea93217c4a35c71b995d0b78e37439f6704a5368df4fb
+- digest: sha256:c3daa340d16e67571c058be92b43dda9f438db03d0cc4f6f2b85c7978a1b182d
   name: ghcr.io/devoops-team/frontend
   newName: ghcr.io/devoops-team/frontend
-  newTag: 1.25.0
+  newTag: 1.26.0
 
 patches:
 - path: hold-control.patch.yaml
