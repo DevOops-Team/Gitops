@@ -15,6 +15,7 @@ configMapGenerator:
 # GPU-342: A/B/C required credentials are consolidated in worker-stop.patch.yaml.
 patches:
 - path: worker-stop.patch.yaml
+- path: hold-control.patch.yaml
 - patch: |-
     apiVersion: apps/v1
     kind: Deployment
@@ -24,7 +25,7 @@ patches:
       template:
         metadata:
           annotations:
-            devoops/config-sha256: bf9e3693a14fe485b4ea5409a9cb50fbbff80ff3892b07aa79a1f48003cb69d0
+            devoops/config-sha256: 0ebc3d8b8751439e7d6b9ddac7bb3a6375afb4756cd26a0560447a03e147a4c5
   target:
     group: apps
     kind: Deployment

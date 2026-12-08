@@ -1,0 +1,13 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recovery-controller
+spec:
+  template:
+    spec:
+      containers:
+      - name: controller
+        env:
+        - name: HOLD_COMMAND_SIGNING_KEY
+          valueFrom:
+            secretKeyRef: {name: hold-operator, key: backend-token}
