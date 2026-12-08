@@ -162,7 +162,7 @@ def main():
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]
-    assert len(apps) == 18
+    assert len(apps) == 19
     stop_app = next(a for a in apps if a['metadata']['name'] == 'gpu-vault-recovery-worker-stop')
     assert stop_app['spec']['destination'] == {'server': 'https://kubernetes.default.svc', 'namespace': 'platform'}
     assert stop_app['spec']['source']['targetRevision'] == 'main'
