@@ -48,7 +48,7 @@ def main():
     for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'recovery-worker-stop', 'ghcr-pull', 'hold-operator']:
         docs.extend(build(f'onprem/platform/vault/{path}'))
     for path in ['connections', 'alertmanager', 'grafana', 'postgres-exporter', 'ghcr-pull',
-                 'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert']:
+                 'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert', 'site-evidence-cert']:
         docs.extend(build(f'monitoring/onprem/vault/{path}'))
     count = 0
     for doc in docs:
@@ -69,6 +69,11 @@ def main():
                 transform = doc['spec']['destination']['transformation']
                 assert transform['excludes'] == ['.*']
                 assert set(transform['templates']) == {'backend-token', 'htpasswd'}
+            elif doc['metadata']['name'] == 'site-evidence-cert-sync':    # 기존 Secret이 없는 새 인증서 (GPU-220)
+                assert doc['metadata']['namespace'] == 'monitoring'
+                assert doc['spec']['destination']['create'] is True
+                assert doc['spec']['destination']['overwrite'] is False
+                assert doc['spec']['destination']['type'] == 'Opaque'
             else:
                 assert doc['spec']['destination']['create'] is False
             assert doc['spec']['destination']['transformation']['excludeRaw'] is True
@@ -114,8 +119,8 @@ def main():
     syncs = [d for d in monitoring if d['kind'] == 'VaultStaticSecret']
     assert {d['spec']['destination']['name'] for d in syncs} == {
         'alertmanager-secrets', 'grafana-secrets', 'postgres-exporter-secrets', 'ghcr-pull',
-        'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert'}
-    assert len(syncs) == 7
+        'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert', 'site-evidence-cert'}
+    assert len(syncs) == 8
     for d in monitoring:
         if d['kind'] == 'VaultAuth':
             assert d['spec']['mount'] == 'monitoring'  # separate API/CA from auth/onprem
@@ -153,16 +158,24 @@ def main():
     assert binding['roleRef']['name'] == 'vault-recovery-worker-stop-tokenreview'
     assert {s['name'] for s in binding['subjects']} == {name + '-sync' for name in stop_targets}
     assert all(s['kind'] == 'ServiceAccount' and s['namespace'] == 'platform' for s in binding['subjects'])
-    assert count == 52
+    assert count == 54
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]
-    assert len(apps) == 18
+    assert len(apps) == 19
     stop_app = next(a for a in apps if a['metadata']['name'] == 'gpu-vault-recovery-worker-stop')
     assert stop_app['spec']['destination'] == {'server': 'https://kubernetes.default.svc', 'namespace': 'platform'}
     assert stop_app['spec']['source']['targetRevision'] == 'main'
     assert stop_app['spec']['source']['path'] == 'onprem/platform/vault/recovery-worker-stop'
     assert 'FailOnSharedResource=true' in stop_app['spec']['syncPolicy']['syncOptions']
+    # 새로 더한 앱은 개수만 맞추지 않고 어디서 무엇을 어디에 올리는지까지 고정한다 (GPU-220)
+    cert_app = next(a for a in apps if a['metadata']['name'] == 'gpu-monitoring-vault-site-evidence-cert')
+    assert cert_app['spec']['project'] == 'gpu-monitoring-vault'
+    assert cert_app['spec']['destination'] == {'name': 'monitoring', 'namespace': 'monitoring'}
+    assert cert_app['spec']['source'] == {
+        'repoURL': 'https://github.com/DevOops-Team/Gitops.git', 'targetRevision': 'main',
+        'path': 'monitoring/onprem/vault/site-evidence-cert'}
+    assert {'CreateNamespace=false', 'FailOnSharedResource=true'} <= set(cert_app['spec']['syncPolicy']['syncOptions'])
     for application in apps:
         assert 'automated' not in application['spec'].get('syncPolicy', {})
         assert not application['metadata'].get('finalizers')

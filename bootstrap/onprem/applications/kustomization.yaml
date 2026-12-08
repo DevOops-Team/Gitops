@@ -64,3 +64,4 @@ resources:
 - gpu-monitoring-vault-tempo-s3-cert.yaml
 - gpu-monitoring-vault-loki-s3-cert.yaml
 - gpu-monitoring-vault-mimir-s3-cert.yaml
+- gpu-monitoring-vault-site-evidence-cert.yaml
