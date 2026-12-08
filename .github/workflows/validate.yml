@@ -46,6 +46,11 @@ jobs:
           pip install pyyaml jsonschema
           python tools/vault/validate.py
 
+      - name: HOLD Vault bootstrap safeguards
+        run: |
+          python3 tools/hold-control/test_bootstrap_operator.py
+          bash -n tools/hold-control/configure_vault_access.sh
+
       - name: Production rollout policy
         run: |
           python tools/check_rollout.py

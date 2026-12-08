@@ -64,3 +64,7 @@ then sync onprem overlays. All onprem control flags are enabled; missing depende
 Bootstrap never overwrites existing secrets or prints passwords/tokens. Login at /api/admin/holds/login over HTTPS.
 Backend #63/Frontend #59 earlier direct-DynamoDB HOLD descriptions are superseded by this contract.
 No live DB migration, Kafka setup or AWS permission grant is performed by this PR.
+
+## Vault-managed operator Secret
+
+The credential source is Vault; see [first installation and manual Sync](../../onprem/platform/vault/hold-operator/README.md). configure_vault_access.sh installs the exact-path policy/role. bootstrap_operator.py seeds Vault with CAS=0 and never creates the Kubernetes Secret directly. VSO creates hold-operator; no real credential is stored in Git.

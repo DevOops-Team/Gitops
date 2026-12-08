@@ -45,7 +45,7 @@ def main():
                     schemas[(crd['spec']['names']['kind'], entry['name'])] = entry['schema']['openAPIV3Schema']
 
     docs = []
-    for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'recovery-worker-stop', 'ghcr-pull']:
+    for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'recovery-worker-stop', 'ghcr-pull', 'hold-operator']:
         docs.extend(build(f'onprem/platform/vault/{path}'))
     for path in ['connections', 'alertmanager', 'grafana', 'postgres-exporter', 'ghcr-pull',
                  'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert']:
@@ -61,7 +61,16 @@ def main():
             assert doc['spec']['skipTLSVerify'] is False
             assert doc['spec']['caCertSecretRef'] == 'vault-vm-ca'
         if doc['kind'] == 'VaultStaticSecret':
-            assert doc['spec']['destination']['create'] is False
+            if doc['metadata']['name'] == 'hold-operator-sync':
+                assert doc['metadata']['namespace'] == 'platform'
+                assert doc['spec']['destination']['create'] is True
+                assert doc['spec']['destination']['overwrite'] is False
+                assert doc['spec']['destination']['type'] == 'Opaque'
+                transform = doc['spec']['destination']['transformation']
+                assert transform['excludes'] == ['.*']
+                assert set(transform['templates']) == {'backend-token', 'htpasswd'}
+            else:
+                assert doc['spec']['destination']['create'] is False
             assert doc['spec']['destination']['transformation']['excludeRaw'] is True
             assert not doc['spec'].get('rolloutRestartTargets')
             assert doc['spec']['path'] == f"onprem/{doc['metadata']['namespace']}/{doc['spec']['destination']['name']}"
@@ -144,11 +153,11 @@ def main():
     assert binding['roleRef']['name'] == 'vault-recovery-worker-stop-tokenreview'
     assert {s['name'] for s in binding['subjects']} == {name + '-sync' for name in stop_targets}
     assert all(s['kind'] == 'ServiceAccount' and s['namespace'] == 'platform' for s in binding['subjects'])
-    assert count == 50
+    assert count == 52
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]
-    assert len(apps) == 17
+    assert len(apps) == 18
     stop_app = next(a for a in apps if a['metadata']['name'] == 'gpu-vault-recovery-worker-stop')
     assert stop_app['spec']['destination'] == {'server': 'https://kubernetes.default.svc', 'namespace': 'platform'}
     assert stop_app['spec']['source']['targetRevision'] == 'main'
