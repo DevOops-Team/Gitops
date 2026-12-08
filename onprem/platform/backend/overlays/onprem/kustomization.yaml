@@ -16,10 +16,10 @@ images:
   name: ghcr.io/devoops-team/checkpoint
   newName: ghcr.io/devoops-team/checkpoint
   newTag: 1.25.0
-- digest: sha256:8a0e070e09817234dab38d4a0723421714d6239574cd0de57277740dc02a8db4
+- digest: sha256:ffc8a1b1ce112455906df03faada30c18f709f8c4f4db7516ac6063e9acd2302
   name: ghcr.io/devoops-team/trainer
   newName: ghcr.io/devoops-team/trainer
-  newTag: 1.25.0
+  newTag: 1.26.0
 patches:
 - path: hold-control.patch.yaml
 - path: operator-auth.patch.yaml
