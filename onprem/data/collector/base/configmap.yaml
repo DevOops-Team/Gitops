@@ -8,7 +8,8 @@ data:
   KAFKA_BOOTSTRAP: 172.30.0.40:9092,172.30.0.41:9092,172.30.0.42:9092
   KAFKA_GROUP: data-collector
   # fault.injection은 안 씀: 장애 주입은 사람이 CLI로 직접 (ADR-33), 주입 시각은 data.injections (GPU-239)
-  KAFKA_TOPICS: gpu.fault,recovery.action,job.lifecycle,monitoring.log
+  # recovery.evidence.request · result: HOLD 재검토 요청 · 결과 (GPU-379, Data #112)
+  KAFKA_TOPICS: gpu.fault,recovery.action,job.lifecycle,monitoring.log,recovery.evidence.request,recovery.evidence.result
   # 데이터 DB (db VM). 비밀번호는 Secret collector-db (README.md)
   PGHOST: 172.30.0.50
   PGPORT: "5432"
