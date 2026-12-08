@@ -168,6 +168,14 @@ def main():
     assert stop_app['spec']['source']['targetRevision'] == 'main'
     assert stop_app['spec']['source']['path'] == 'onprem/platform/vault/recovery-worker-stop'
     assert 'FailOnSharedResource=true' in stop_app['spec']['syncPolicy']['syncOptions']
+    # 새로 더한 앱은 개수만 맞추지 않고 어디서 무엇을 어디에 올리는지까지 고정한다 (GPU-220)
+    cert_app = next(a for a in apps if a['metadata']['name'] == 'gpu-monitoring-vault-site-evidence-cert')
+    assert cert_app['spec']['project'] == 'gpu-monitoring-vault'
+    assert cert_app['spec']['destination'] == {'name': 'monitoring', 'namespace': 'monitoring'}
+    assert cert_app['spec']['source'] == {
+        'repoURL': 'https://github.com/DevOops-Team/Gitops.git', 'targetRevision': 'main',
+        'path': 'monitoring/onprem/vault/site-evidence-cert'}
+    assert {'CreateNamespace=false', 'FailOnSharedResource=true'} <= set(cert_app['spec']['syncPolicy']['syncOptions'])
     for application in apps:
         assert 'automated' not in application['spec'].get('syncPolicy', {})
         assert not application['metadata'].get('finalizers')
