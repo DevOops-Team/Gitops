@@ -17,6 +17,7 @@
 #       DEPLOY_APP_PRIVATE_KEY: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}   # 이름으로 꼭 넘겨야 함 (값은 Environment 것이 쓰임)
 #
 # 봇(GitHub App)만 Gitops main ruleset 우회 대상이다. 바꾸는 것은 overlay kustomization.yaml의 images 항목 하나뿐이다.
+#   그 항목의 digest · newTag만 바꾸고 newName은 그대로 둔다 (GPU-401, EKS 이미지는 newName이 ECR 캐시 주소).
 #   base-ref를 넘긴 경우에만 같은 파일의 원격 base `github.com/<호출 레포>//…?ref=` 값도 바꾼다 (GPU-212).
 #   매니페스트(base)가 호출 레포에 있는 경우(Monitoring 분류기) 이미지와 매니페스트를 같은 릴리스로 맞추기 위함이다.
 #   base-ref 태그는 이 job 전에 있어야 한다 (kustomize build로 확인) → 호출 쪽 deploy가 release job 뒤에 돌게 할 것.
@@ -137,7 +138,10 @@ jobs:
         run: |
           test -f "$OVERLAY/kustomization.yaml" || { echo "::error::$OVERLAY/kustomization.yaml 없음"; exit 1; }
           short_sha="${GITHUB_SHA::7}"
-          ref="${IMAGE}${VERSION:+:$VERSION}@${DIGEST}"   # 버전이 있으면 newTag + digest
+          # newName은 '*'로 두어 overlay에 이미 있는 값을 유지한다 (GPU-401). EKS가 받는 trainer · checkpoint는
+          # overlay newName이 ECR pull-through 캐시 주소라서, 여기서 IMAGE로 덮으면 릴리스마다 GHCR로 되돌아간다.
+          # 항목이 없으면 newName 없이 새로 생기고 이미지 이름(IMAGE) 그대로 쓰인다 — 전과 같은 결과.
+          ref="*${VERSION:+:$VERSION}@${DIGEST}"   # 버전이 있으면 newTag + digest
           label="${VERSION:-sha-${short_sha}}"
           git config user.name "$BOT_NAME"
           git config user.email "${BOT_NAME}@users.noreply.github.com"
@@ -156,7 +160,7 @@ jobs:
             [ "$changed" = "$OVERLAY/kustomization.yaml" ] || { echo "::error::예상 밖 변경: $changed"; exit 1; }
             kustomize build "$OVERLAY" > /dev/null
             git commit -am "deploy(${IMAGE##*/}): ${label}" \
-              -m "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}" -m "image: ${ref}${BASE_REF:+, base ref: ${BASE_REF}}"
+              -m "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}" -m "image: ${IMAGE}${VERSION:+:$VERSION}@${DIGEST}${BASE_REF:+, base ref: ${BASE_REF}}"
             git push origin "HEAD:${BRANCH}" && { echo "### ${IMAGE##*/} ${VERSION} → \`${DIGEST}\`" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
             [ "$attempt" -lt "$attempts" ] || break
             wait_s=$((attempt * 5 + RANDOM % 10))   # 여러 레포가 동시에 push할 때 겹치지 않게 backoff + jitter (GPU-294)
