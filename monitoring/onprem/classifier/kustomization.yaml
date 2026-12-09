@@ -14,6 +14,10 @@ images:
 # GPU 노드 소실 · 사이트 신호도 받는다(GPU-220). 코드 기본값은 xid,pod_exit. 복구 컨트롤러가 실행 모드라 실제로 옮겨진다:
 #  node_lost(Monitoring v1.32.0) = GPU 노드가 15초 넘게 NotReady이거나 사라지면 그 노드 작업을 isolate_migrate
 #  site(11/25) = 펜싱 안 된 EKS의 지표가 2분 넘게 안 오면 그 클러스터 작업마다 fence_evacuate. Monitoring Alertmanager 라우트에도 site가 있어야 받는다.
+#  site 원인 구분 · site_recovered(12/09, Monitoring v1.76.0) = SITE_EVIDENCE=true면 사이트 신호에 AWS에서 본 터널 · 인스턴스 상태를 실어
+#    VPN 단절(network · hold) / EKS 장애(site · fence_evacuate) / 원인 미확정(site · hold)으로 나눠 낸다. site_recovered = 끊겼던 EKS의 지표가
+#    돌아오면 정상화 사건(site · none). 둘을 같이 켠다. 근거를 읽는 site-evidence-exporter가 죽어 있으면(알람 SiteEvidenceStale) 전부 hold라
+#    사이트 자동 대피가 시작되지 않는다. 끄려면 SITE_EVIDENCE 줄과 site_recovered를 같이 뺀다
 #  job_failed(11/25, Monitoring v1.39.0) = 관리 클러스터 JobSet이 실패로 끝나면 그 작업 · 세대를 restart_in_place 1건. 죽은 Pod가 바로 지워져
 #    Pod 종료 알람이 못 보는 경우를 잡는다. Alertmanager 라우트에도 job_failed가 있어야 받는다
 #  spot(12/01, GPU-219) = GPU 노드에 스팟 회수 예고가 오면 그 노드 작업을 evacuate_preemptive 1건(컨트롤러가 예비 노드로 옮김). Alertmanager 라우트에도 spot이 있어야 받는다
@@ -34,7 +38,10 @@ patches:
 - patch: |-
     - op: add
       path: /spec/template/spec/containers/0/env/-
-      value: {name: ENABLED_SIGNALS, value: "xid,pod_exit,node_lost,site,job_failed,straggler,spot"}
+      value: {name: ENABLED_SIGNALS, value: "xid,pod_exit,node_lost,site,job_failed,straggler,spot,site_recovered"}
+    - op: add
+      path: /spec/template/spec/containers/0/env/-
+      value: {name: SITE_EVIDENCE, value: "true"}
     # HOLD 증거 재조회 켜기(GPU-365, Monitoring v1.71.0). 두 값이 다 있어야 켜지고, 토픽이 없으면 읽기에 실패하니 토픽부터 만든다(12/08 생성됨)
     - op: add
       path: /spec/template/spec/containers/0/env/-
