@@ -1,3 +1,9 @@
+> **GPU-403 이후 자동 갱신:** IaC `run.sh apply eks`가 새 EKS 인증을 검증한 후 Vault에 CAS 갱신하고 원본·Vault·Secret 전체 일치 및 실제 API 접근을 기다립니다. Terraform의 기존 kubeconfig Secret은 `removed`(destroy=false)로 소유권만 해제합니다. 이 VSS는 `destination.create: true, overwrite: true`로 기존 대상 Secret을 인수하고, 없는 Secret도 생성합니다. 다른 Secret·RBAC·자동 rollout·prune은 변경하지 않습니다.
+>
+> 최초 인계는 IaC prepare로 Terraform 소유권 해제 → 해당 Argo 앱 수동 Sync → prepare 재실행 → start 순서입니다. 이후 재생성 시에는 수동 Vault import가 필요 없습니다. 단계별 VM 준비 명령: [IaC EKS-VAULT-SYNC.md](https://github.com/DevOops-Team/IaC/blob/develop/terraform/docs/EKS-VAULT-SYNC.md). 아래 수동 등록 절차는 장애 대응용이며 자동 실행과 동시에 수행하지 않습니다. VSS가 Secret 수명을 소유하므로 임의 삭제/prune하지 않습니다.
+>
+> VSO `create/overwrite` 전환 의미: [HashiCorp API 문서](https://developer.hashicorp.com/vault/docs/deploy/kubernetes/vso/api-reference#destination).
+
 # 기존 워커 kubeconfig 4개 Vault 인계 (GPU-241)
 
 대상 namespace는 `kueue-system`, 기존 Secret key는 모두 `kubeconfig`다.

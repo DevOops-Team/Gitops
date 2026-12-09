@@ -10,7 +10,8 @@ spec:
   path: onprem/platform/recovery-worker-stop-eks-a
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: recovery-worker-stop-eks-a
     transformation:
       excludeRaw: true
@@ -27,7 +28,8 @@ spec:
   path: onprem/platform/recovery-worker-stop-eks-b
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: recovery-worker-stop-eks-b
     transformation:
       excludeRaw: true
@@ -44,7 +46,8 @@ spec:
   path: onprem/platform/recovery-worker-stop-eks-c
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: recovery-worker-stop-eks-c
     transformation:
       excludeRaw: true
