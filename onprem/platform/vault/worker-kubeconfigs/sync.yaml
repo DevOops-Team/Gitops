@@ -1,4 +1,4 @@
-# KV와 기존 Secret의 모든 값이 같고 초기 동기화가 성공한 뒤 인계한다.
+# GPU-403: Terraform은 Secret을 삭제하지 않고 소유권을 해제한다. 생성·갱신은 VSO가 담당한다.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
@@ -11,14 +11,15 @@ spec:
   path: onprem/kueue-system/eks-a-kubeconfig
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: eks-a-kubeconfig
     transformation:
       excludeRaw: true
-# rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.
+# 동적 마운트 재조회 사용. 자동 rollout·prune 없음.
 
 ---
-# KV와 기존 Secret의 모든 값이 같고 초기 동기화가 성공한 뒤 인계한다.
+# GPU-403: Terraform은 Secret을 삭제하지 않고 소유권을 해제한다. 생성·갱신은 VSO가 담당한다.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
@@ -31,14 +32,15 @@ spec:
   path: onprem/kueue-system/eks-a-relocator-kubeconfig
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: eks-a-relocator-kubeconfig
     transformation:
       excludeRaw: true
-# rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.
+# 동적 마운트 재조회 사용. 자동 rollout·prune 없음.
 
 ---
-# KV와 기존 Secret의 모든 값이 같고 초기 동기화가 성공한 뒤 인계한다.
+# GPU-403: Terraform은 Secret을 삭제하지 않고 소유권을 해제한다. 생성·갱신은 VSO가 담당한다.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
@@ -51,14 +53,15 @@ spec:
   path: onprem/kueue-system/eks-b-kubeconfig
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: eks-b-kubeconfig
     transformation:
       excludeRaw: true
-# rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.
+# 동적 마운트 재조회 사용. 자동 rollout·prune 없음.
 
 ---
-# KV와 기존 Secret의 모든 값이 같고 초기 동기화가 성공한 뒤 인계한다.
+# GPU-403: Terraform은 Secret을 삭제하지 않고 소유권을 해제한다. 생성·갱신은 VSO가 담당한다.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
@@ -71,13 +74,14 @@ spec:
   path: onprem/kueue-system/eks-b-relocator-kubeconfig
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: eks-b-relocator-kubeconfig
     transformation:
       excludeRaw: true
-# rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.
+# 동적 마운트 재조회 사용. 자동 rollout·prune 없음.
 ---
-# KV와 기존 Secret의 모든 값이 같고 초기 동기화가 성공한 뒤 인계한다.
+# GPU-403: Terraform은 Secret을 삭제하지 않고 소유권을 해제한다. 생성·갱신은 VSO가 담당한다.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
@@ -90,13 +94,14 @@ spec:
   path: onprem/kueue-system/eks-c-kubeconfig
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: eks-c-kubeconfig
     transformation:
       excludeRaw: true
-# rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.
+# 동적 마운트 재조회 사용. 자동 rollout·prune 없음.
 ---
-# KV와 기존 Secret의 모든 값이 같고 초기 동기화가 성공한 뒤 인계한다.
+# GPU-403: Terraform은 Secret을 삭제하지 않고 소유권을 해제한다. 생성·갱신은 VSO가 담당한다.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
@@ -109,8 +114,9 @@ spec:
   path: onprem/kueue-system/eks-c-relocator-kubeconfig
   refreshAfter: 60s
   destination:
-    create: false
+    create: true
+    overwrite: true
     name: eks-c-relocator-kubeconfig
     transformation:
       excludeRaw: true
-# rolloutRestartTargets 없음: 비밀번호 교체/앱 재시작은 이번 인계 범위가 아니다.
+# 동적 마운트 재조회 사용. 자동 rollout·prune 없음.
