@@ -82,6 +82,9 @@ def main():
                 assert doc['spec']['destination']['create'] is True
                 assert doc['spec']['destination']['overwrite'] is False
                 assert doc['spec']['destination']['type'] == 'Opaque'
+            elif doc['spec']['destination']['name'] in {f'eks-{a}{suffix}' for a in 'abc' for suffix in ('-kubeconfig', '-relocator-kubeconfig')} | {f'recovery-worker-stop-eks-{a}' for a in 'abc'}:
+                assert doc['spec']['destination']['create'] is True
+                assert doc['spec']['destination']['overwrite'] is True
             else:
                 assert doc['spec']['destination']['create'] is False
             assert doc['spec']['destination']['transformation']['excludeRaw'] is True
@@ -155,7 +158,7 @@ def main():
         account = spec['destination']['name'] + '-sync'
         assert target['metadata']['namespace'] == 'platform'
         assert spec['vaultAuthRef'] == account and spec['refreshAfter'] == '60s'
-        assert 'type' not in spec['destination'] and not spec['destination'].get('overwrite', False)
+        assert 'type' not in spec['destination'] and spec['destination'].get('overwrite') is True
         match = [d for d in docs if d['kind'] == 'VaultAuth' and d['metadata']['name'] == account]
         assert len(match) == 1 and match[0]['metadata']['namespace'] == 'platform'
         assert match[0]['spec'] == {
