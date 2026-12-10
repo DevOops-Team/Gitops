@@ -3,7 +3,7 @@ kind: Kustomization
 resources:
 - ../../base
 images:
-- digest: sha256:7435a995bc5c92b368895818920a2ab1b0b7081545de132f0750fe30f7448143
+- digest: sha256:9e85861ba8688f869ba464f404a8ae2fbd5a3acb9eea540b1fe2ed1479bc1844
   name: ghcr.io/devoops-team/dispatcher
   newName: ghcr.io/devoops-team/dispatcher
-  newTag: 2.34.1
+  newTag: 2.37.0
