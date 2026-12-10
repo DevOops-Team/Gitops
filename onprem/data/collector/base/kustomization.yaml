@@ -1,10 +1,17 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # 수집기 collector (로직 Data collector, 김현수). 배포 GPU-178.
-# Kafka 토픽 6개 (configmap KAFKA_TOPICS) → PostgreSQL gpuf_data의 data 스키마 (데이터 파트 설계, 데이터 DB 스키마)
+# Kafka 토픽 6개 (collector.env KAFKA_TOPICS) → PostgreSQL gpuf_data의 data 스키마 (데이터 파트 설계, 데이터 DB 스키마)
 #   gpu.fault · recovery.action · job.lifecycle · monitoring.log · recovery.evidence.request · recovery.evidence.result (GPU-379)
 # 미리 필요한 것: Secret data-system/collector-db, DB pg_hba에 워커 노드 IP 허용 (../README.md)
 resources:
 - serviceaccount.yaml
-- configmap.yaml
 - deployment.yaml
+# 설정은 configMapGenerator로 만든다 (GPU-389). 이름에 내용 해시가 붙어(collector-<hash>)
+# collector.env를 바꾸면 Deployment의 configMapRef도 새 이름으로 바뀌어 수집기가 자동으로 다시 뜬다.
+# (전에는 configmap만 바뀌고 Pod는 옛 환경 변수로 계속 돌아 rollout restart를 손으로 해야 했다, 12/8 #161)
+configMapGenerator:
+- name: collector
+  namespace: data-system
+  envs:
+  - collector.env
