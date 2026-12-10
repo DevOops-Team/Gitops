@@ -56,6 +56,10 @@ rules:
 - apiGroups: [scheduling.devoops.site]
   resources: [relocationrequests]
   verbs: [create, get, list, watch, patch]
+# GPU-380: 관리 JobSet의 신원 조회 후 REJECTED annotation 기록. 재제출·삭제 권한은 부여하지 않는다.
+- apiGroups: [jobset.x-k8s.io]
+  resources: [jobsets]
+  verbs: [get, patch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
