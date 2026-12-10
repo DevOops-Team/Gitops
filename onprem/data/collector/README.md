@@ -1,7 +1,11 @@
 # collector (수집기)
 
 관리 클러스터 `data-system/collector`, Pod 1개. 로직은 Data `collector/`(김현수), 배포는 여기서 한다 (GPU-178).
-Kafka 토픽 6개(`base/configmap.yaml`의 `KAFKA_TOPICS`)를 읽어 데이터 DB(`172.30.0.50`, `gpuf_data`)의 `data` 스키마에 저장한다.
+Kafka 토픽 6개(`base/collector.env`의 `KAFKA_TOPICS`)를 읽어 데이터 DB(`172.30.0.50`, `gpuf_data`)의 `data` 스키마에 저장한다.
+
+설정은 `base/collector.env` → kustomize `configMapGenerator`로 configmap `collector-<내용 해시>`를 만든다 (GPU-389).
+값을 바꾸면 이름이 바뀌고 Deployment의 `configMapRef`도 따라 바뀌므로 ArgoCD 동기화만으로 수집기가 다시 뜬다 (`rollout restart` 필요 없음).
+옛 configmap은 ArgoCD `prune: true`(`bootstrap/onprem/applications/gpu-collector.yaml`)로 지워진다.
 
 ## 미리 필요한 것
 
@@ -10,7 +14,7 @@ Kafka 토픽 6개(`base/configmap.yaml`의 `KAFKA_TOPICS`)를 읽어 데이터 D
 ```shell
 kubectl -n data-system create secret generic collector-db --from-literal=PGPASSWORD=... \
   --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n data-system rollout restart deployment/collector   # 비밀번호를 바꿨을 때
+kubectl -n data-system rollout restart deployment/collector   # 비밀번호를 바꿨을 때 (Secret은 해시 대상이 아니라 손으로 재시작)
 ```
 
 **2. DB `pg_hba.conf`: 워커 노드 IP 허용** (db VM, `SELECT pg_reload_conf();`)
