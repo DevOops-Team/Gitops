@@ -48,6 +48,28 @@ Pod의 `/healthz`·`/readyz`에서 event_source=kafka·execution_enabled=true를
 
 execute 설정과 checksum을 함께 반영한다. 실제 적용 전에 원본 JobSet 등록, relocator·CRD·워커 연결, 신뢰된 새 배치·복원·첫 step 증거와 이미지 기능을 확인한다. observe에서 OBSERVED로 처리된 사건은 자동 재실행되지 않으므로 새 시험 사건으로 검증한다. 되돌릴 때는 mode=observe·execution_enabled=false·scheduler_policy_confirmed=false와 checksum을 함께 바꾼다.
 
+## REJECTED 관리 JobSet 표시 권한 (GPU-380)
+
+`training/recovery-controller-relocation` Role은 기존 RR 권한과 함께 관리 클러스터의
+`jobset.x-k8s.io/jobsets`에 `get`, `patch`만 허용한다. 기존 RoleBinding이
+`platform/recovery-controller` ServiceAccount에 연결한다. 워커 EKS 조회 Role과는 별개다.
+복컨은 JobSet 신원·세대를 검사한 뒤 REJECTED annotation을 기록하고, 디스패처는 이를
+읽어 실패한 잡의 자리 지키기를 해제한다. JobSet 생성·삭제·update 권한은 추가하지 않는다.
+Kubernetes RBAC는 patch를 annotation 필드에만 제한할 수 없으므로 신원·UID·resourceVersion
+검사와 기록 범위는 복컨 코드에서 유지한다.
+
+main 병합 및 `gpu-recovery-controller` Argo Sync 후 관리 클러스터에서 확인한다.
+
+```bash
+kubectl auth can-i get jobsets.jobset.x-k8s.io -n training --as=system:serviceaccount:platform:recovery-controller
+kubectl auth can-i patch jobsets.jobset.x-k8s.io -n training --as=system:serviceaccount:platform:recovery-controller
+```
+
+두 결과가 `yes`여야 한다. 이 검사는 impersonation 권한이 있는 관리자가 실행한다.
+이후 기존 REJECTED 대상 JobSet에서 `devoops/recovery-state=REJECTED`와 사건·세대·사유
+표시 및 복컨의 403 재시도 해소를 확인한다. 권한 변경만으로 Pod 재시작은 필요하지 않다.
+JobSet이 삭제됐거나 현재 세대·신원이 다르면 annotation을 강제로 붙이지 않는다.
+
 ## Secret: platform/recovery-controller-aws
 
 키는 relocator와 같다 (`client.pem` · `client.key` · `trust_anchor_arn` · `profile_arn` · `role_arn`). `../relocator/README.md`를 본다. 역할·profile은 IaC `output base -- workloads`의 recovery, 인증서 CN은 `devoops-prod-recovery`다. 개인 키와 인증서는 Git에 넣지 않는다.
