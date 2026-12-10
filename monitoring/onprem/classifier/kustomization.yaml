@@ -38,7 +38,7 @@ patches:
 - patch: |-
     - op: add
       path: /spec/template/spec/containers/0/env/-
-      value: {name: ENABLED_SIGNALS, value: "xid,pod_exit,node_lost,site,job_failed,straggler,spot,site_recovered"}
+      value: {name: ENABLED_SIGNALS, value: "xid,pod_exit,node_lost,site,job_failed,straggler,spot,site_recovered,stall"}
     - op: add
       path: /spec/template/spec/containers/0/env/-
       value: {name: SITE_EVIDENCE, value: "true"}
