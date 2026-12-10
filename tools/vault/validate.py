@@ -45,7 +45,7 @@ def main():
                     schemas[(crd['spec']['names']['kind'], entry['name'])] = entry['schema']['openAPIV3Schema']
 
     docs = []
-    for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'recovery-worker-stop', 'ghcr-pull', 'hold-operator', 'backend-operator-db']:
+    for path in ['common', 'backend-db', 'collector-db', 'cloudflare-dns', 'worker-kubeconfigs', 'recovery-worker-stop', 'ghcr-pull', 'hold-operator', 'backend-operator-db', 'eks-runner']:
         docs.extend(build(f'onprem/platform/vault/{path}'))
     for path in ['connections', 'alertmanager', 'grafana', 'postgres-exporter', 'ghcr-pull',
                  'tempo-s3-cert', 'loki-s3-cert', 'mimir-s3-cert', 'site-evidence-cert']:
@@ -82,6 +82,12 @@ def main():
                 assert doc['spec']['destination']['create'] is True
                 assert doc['spec']['destination']['overwrite'] is False
                 assert doc['spec']['destination']['type'] == 'Opaque'
+            elif doc['metadata']['namespace'] == 'infra-runner':      # eks-switch 실행 Job용 새 Secret (GPU-414)
+                assert doc['spec']['destination']['name'] in {'eks-runner-aws-identity', 'eks-runner-pfsense'}
+                assert doc['spec']['destination']['create'] is True
+                assert doc['spec']['destination']['overwrite'] is False
+                assert doc['spec']['destination']['type'] == 'Opaque'
+                assert doc['spec']['vaultAuthRef'] == doc['metadata']['name']
             elif doc['spec']['destination']['name'] in {f'eks-{a}{suffix}' for a in 'abc' for suffix in ('-kubeconfig', '-relocator-kubeconfig')} | {f'recovery-worker-stop-eks-{a}' for a in 'abc'}:
                 assert doc['spec']['destination']['create'] is True
                 assert doc['spec']['destination']['overwrite'] is True
@@ -169,11 +175,19 @@ def main():
     assert binding['roleRef']['name'] == 'vault-recovery-worker-stop-tokenreview'
     assert {s['name'] for s in binding['subjects']} == {name + '-sync' for name in stop_targets}
     assert all(s['kind'] == 'ServiceAccount' and s['namespace'] == 'platform' for s in binding['subjects'])
-    assert count == 56
+    runner = [d for d in docs if d.get('metadata', {}).get('namespace') == 'infra-runner']
+    assert {(d['kind'], d['metadata']['name']) for d in runner if d['kind'] in ('VaultAuth', 'VaultStaticSecret')} == {
+        (k, n) for k in ('VaultAuth', 'VaultStaticSecret')
+        for n in ('eks-runner-aws-identity-sync', 'eks-runner-pfsense-sync')}
+    for d in runner:
+        if d['kind'] == 'VaultAuth':
+            assert d['spec'] == {'vaultConnectionRef': 'vault-vm', 'method': 'kubernetes', 'mount': 'onprem',
+                                 'kubernetes': {'role': d['metadata']['name'], 'serviceAccount': d['metadata']['name']}}
+    assert count == 61
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]
-    assert len(apps) == 20
+    assert len(apps) == 21
     auth_app = next(a for a in apps if a['metadata']['name'] == 'gpu-vault-backend-operator-db')
     assert auth_app['spec']['source']['path'] == 'onprem/platform/vault/backend-operator-db'
     assert auth_app['spec']['source']['targetRevision'] == 'main'
