@@ -55,7 +55,8 @@ spec:
                 pattern: '^[a-z0-9-]+/[a-z0-9.-]+$'
               action:
                 type: string
-                enum: [restartInPlace, moveToSpare, moveToOtherCluster, evacuateCluster]
+                enum: [restartInPlace, moveToSpare, moveToOtherCluster, evacuateCluster, stopAndRelease]
+                description: stopAndRelease = 권한·설정 오류 HOLD 때 옛 실행만 정리, 복구 컨트롤러 첫 ACK 전까지 재제출 안 함 (GPU-410)
               excludeNodes:
                 type: array
                 items: {type: string}
