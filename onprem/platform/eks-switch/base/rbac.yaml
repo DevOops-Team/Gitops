@@ -1,0 +1,66 @@
+# 웹(eks-switch): AWS · Vault 자격 증명 없음. infra-runner의 Job 생성 · 조회 · 로그와 MultiKueueCluster 조회만
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eks-switch
+  namespace: infra-runner
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: eks-switch
+  namespace: infra-runner
+rules:
+- apiGroups: [batch]
+  resources: [jobs]
+  verbs: [get, list, watch, create]
+- apiGroups: ['']
+  resources: [pods]
+  verbs: [get, list]
+- apiGroups: ['']
+  resources: [pods/log]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: eks-switch
+  namespace: infra-runner
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: eks-switch}
+subjects:
+- {kind: ServiceAccount, name: eks-switch, namespace: infra-runner}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: eks-switch-multikueue-read
+rules:
+- apiGroups: [kueue.x-k8s.io]
+  resources: [multikueueclusters]
+  verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: eks-switch-multikueue-read
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: eks-switch-multikueue-read}
+subjects:
+- {kind: ServiceAccount, name: eks-switch, namespace: infra-runner}
+---
+# 실행 Job(eks-runner): run.sh가 관리 클러스터에 허브 등록(Argo cluster Secret · kueue-system kubeconfig) ·
+# 펜싱(eks_gate) · Vault 동기화 검사(VSO Secret 대조 · recovery-controller Pod) · Kueue visibility APIService 정리를 한다.
+# 범위가 여러 네임스페이스 · 클러스터 리소스에 걸쳐 cluster-admin으로 둔다 (Job은 웹 버튼으로만 생기고 동시 1개, GPU-414)
+# Vault Kubernetes 인증(role eks-runner)의 client JWT TokenReview도 이 권한으로 된다
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eks-runner
+  namespace: infra-runner
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: eks-runner-cluster-admin
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: cluster-admin}
+subjects:
+- {kind: ServiceAccount, name: eks-runner, namespace: infra-runner}

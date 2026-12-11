@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- rbac.yaml
+- deployment.yaml
+# Job 틀은 웹이 파일로 읽는다. 내용이 바뀌면 이름 해시가 바뀌어 웹이 다시 뜬다
+configMapGenerator:
+- name: eks-switch-job
+  namespace: infra-runner
+  files:
+  - job.yaml

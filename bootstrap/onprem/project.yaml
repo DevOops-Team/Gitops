@@ -39,6 +39,8 @@ spec:
     namespace: kube-system     # Kueue visibility API의 extension-apiserver-authentication-reader RoleBinding 하나
   - server: https://kubernetes.default.svc
     namespace: vault-secrets-operator-system
+  - server: https://kubernetes.default.svc
+    namespace: infra-runner    # EKS 켜기 · 끄기 웹 eks-switch와 실행 Job (GPU-414)
   clusterResourceWhitelist:
   - group: ''
     kind: Namespace

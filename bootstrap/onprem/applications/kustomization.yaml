@@ -55,6 +55,7 @@ resources:
 - gpu-vault-worker-kubeconfigs.yaml
 - gpu-vault-recovery-worker-stop.yaml
 - gpu-vault-ghcr-pull.yaml
+- gpu-vault-eks-runner.yaml   # GPU-414 eks-switch 실행 Job Secret
 # 별도 monitoring 클러스터 VSO: 모두 수동 sync, Vault 값/인증 준비 후 인계.
 - gpu-monitoring-vault-operator.yaml
 - gpu-monitoring-vault-connections.yaml
@@ -66,3 +67,4 @@ resources:
 - gpu-monitoring-vault-loki-s3-cert.yaml
 - gpu-monitoring-vault-mimir-s3-cert.yaml
 - gpu-monitoring-vault-site-evidence-cert.yaml
+- gpu-eks-switch.yaml          # GPU-414 내부망 EKS 켜기 · 끄기 웹 (수동 sync)

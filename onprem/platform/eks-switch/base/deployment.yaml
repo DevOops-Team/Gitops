@@ -1,0 +1,65 @@
+# eks-switch 웹 (GPU-414): 버튼 → infra-runner에 실행 Job 1개. Ingress 없음 (port-forward · 내부망만)
+#   kubectl -n infra-runner port-forward svc/eks-switch 8080:80 → http://localhost:8080
+# 웹과 Job은 같은 이미지(빌드한 IaC 커밋)를 쓴다: RUNNER_IMAGE는 overlay에서 이 컨테이너 이미지로 채운다
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: eks-switch
+  namespace: infra-runner
+  labels: {app.kubernetes.io/name: eks-switch, app.kubernetes.io/part-of: infra-runner}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: eks-switch}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: eks-switch, app.kubernetes.io/part-of: infra-runner}
+    spec:
+      serviceAccountName: eks-switch
+      nodeSelector: {platform-worker: 'true'}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: web
+        image: ghcr.io/devoops-team/eks-switch   # digest는 overlays/onprem images:
+        env:
+        - {name: NAMESPACE, value: infra-runner}
+        - {name: JOB_TEMPLATE, value: /etc/eks-switch/job.yaml}
+        - {name: LISTEN, value: '0.0.0.0:8080'}
+        - {name: RUNNER_IMAGE, value: ''}   # overlay replacements가 web 이미지로 채운다
+        ports:
+        - {name: http, containerPort: 8080}
+        readinessProbe:
+          httpGet: {path: /healthz, port: http}
+          periodSeconds: 10
+        livenessProbe:
+          httpGet: {path: /healthz, port: http}
+          periodSeconds: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        volumeMounts:
+        - {name: job-template, mountPath: /etc/eks-switch, readOnly: true}
+        resources:
+          requests: {cpu: 10m, memory: 64Mi}
+          limits: {memory: 256Mi}
+      volumes:
+      - name: job-template
+        configMap: {name: eks-switch-job}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: eks-switch
+  namespace: infra-runner
+  labels: {app.kubernetes.io/name: eks-switch}
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/name: eks-switch}
+  ports:
+  - {name: http, port: 80, targetPort: http}

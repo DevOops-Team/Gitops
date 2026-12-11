@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../base
+# IaC CI가 main push 때 ghcr.io/devoops-team/eks-switch:sha-<7자리>를 올린다. 사람이 digest를 넣는다 (GPU-414)
+# 이미지가 올라가기 전에는 replicas 0
+images:
+- name: ghcr.io/devoops-team/eks-switch
+  newTag: main
+replicas:
+- name: eks-switch
+  count: 0
+# Job도 웹과 같은 이미지(같은 IaC 커밋)로 돈다
+replacements:
+- source:
+    kind: Deployment
+    name: eks-switch
+    fieldPath: spec.template.spec.containers.[name=web].image
+  targets:
+  - select: {kind: Deployment, name: eks-switch}
+    fieldPaths:
+    - spec.template.spec.containers.[name=web].env.[name=RUNNER_IMAGE].value
