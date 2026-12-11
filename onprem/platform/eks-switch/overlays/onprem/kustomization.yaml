@@ -3,11 +3,11 @@ kind: Kustomization
 resources:
 - ../../base
 # IaC CI가 main push 때 ghcr.io/devoops-team/eks-switch:sha-<7자리>를 올린다. 사람이 digest를 넣는다 (GPU-414)
-#   IaC main 01c84a3 (IaC #110: Job annotation 키 수정 · Job 생성 실패 오류 페이지)
+#   IaC main de36595 (IaC #112: 허브 등록이 runner EKS 관리자 권한 반영까지 대기)
 images:
 - name: ghcr.io/devoops-team/eks-switch
-  newTag: sha-01c84a3
-  digest: sha256:9080c9c534061ff6a63e4f0a5625c1b5ef8a5f09c4a30b9dc0431d0be3934be1
+  newTag: sha-de36595
+  digest: sha256:84c37b31915069db4b23beeb625b32ce64074e8118c27b6f06aefd45052d7426
 # Job도 웹과 같은 이미지(같은 IaC 커밋)로 돈다
 replacements:
 - source:
