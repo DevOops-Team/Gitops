@@ -82,7 +82,7 @@ def main():
                 assert doc['spec']['destination']['create'] is True
                 assert doc['spec']['destination']['overwrite'] is False
                 assert doc['spec']['destination']['type'] == 'Opaque'
-            elif doc['metadata']['namespace'] == 'infra-runner':      # eks-switch 실행 Job용 새 Secret (GPU-414)
+            elif doc['metadata']['namespace'] == 'infra-runner' and doc['spec']['destination']['name'] != 'ghcr-pull':  # eks-switch 실행 Job용 새 Secret (GPU-414)
                 assert doc['spec']['destination']['name'] in {'eks-runner-aws-identity', 'eks-runner-pfsense'}
                 assert doc['spec']['destination']['create'] is True
                 assert doc['spec']['destination']['overwrite'] is False
@@ -119,16 +119,16 @@ def main():
         assert d['spec']['refreshAfter'] == '60s'
     ghcr = [d for d in docs if d['kind'] == 'VaultStaticSecret'
             and d['spec']['destination']['name'] == 'ghcr-pull']
-    assert len(ghcr) == 4
-    assert {d['metadata']['namespace'] for d in ghcr} == {'platform', 'data-system', 'monitoring', 'staging'}
+    assert len(ghcr) == 5
+    assert {d['metadata']['namespace'] for d in ghcr} == {'platform', 'data-system', 'monitoring', 'staging', 'infra-runner'}
     for d in ghcr:
         assert d['spec']['vaultAuthRef'] == 'ghcr-pull-sync'
         assert 'type' not in d['spec']['destination']  # create:false로 기존 타입 유지
         assert not d['spec']['destination'].get('overwrite', False)
     auths = [d for d in docs if d['kind'] == 'VaultAuth'
              and d['metadata']['name'] == 'ghcr-pull-sync']
-    assert len(auths) == 4
-    assert {d['metadata']['namespace'] for d in auths} == {'platform', 'data-system', 'monitoring', 'staging'}
+    assert len(auths) == 5
+    assert {d['metadata']['namespace'] for d in auths} == {'platform', 'data-system', 'monitoring', 'staging', 'infra-runner'}
     for d in auths:
         assert d['spec']['vaultConnectionRef'] == 'vault-vm'
         assert d['spec']['kubernetes']['role'] == d['metadata']['namespace'] + '-ghcr-pull-sync'
@@ -178,12 +178,12 @@ def main():
     runner = [d for d in docs if d.get('metadata', {}).get('namespace') == 'infra-runner']
     assert {(d['kind'], d['metadata']['name']) for d in runner if d['kind'] in ('VaultAuth', 'VaultStaticSecret')} == {
         (k, n) for k in ('VaultAuth', 'VaultStaticSecret')
-        for n in ('eks-runner-aws-identity-sync', 'eks-runner-pfsense-sync')}
+        for n in ('eks-runner-aws-identity-sync', 'eks-runner-pfsense-sync', 'ghcr-pull-sync')}
     for d in runner:
-        if d['kind'] == 'VaultAuth':
+        if d['kind'] == 'VaultAuth' and d['metadata']['name'] != 'ghcr-pull-sync':
             assert d['spec'] == {'vaultConnectionRef': 'vault-vm', 'method': 'kubernetes', 'mount': 'onprem',
                                  'kubernetes': {'role': d['metadata']['name'], 'serviceAccount': d['metadata']['name']}}
-    assert count == 61
+    assert count == 63
     apps = [doc for doc in build('bootstrap/onprem/applications')
             if doc['kind'] == 'Application' and doc['metadata']['name'].startswith(
                 ('gpu-vault-', 'gpu-monitoring-vault-'))]

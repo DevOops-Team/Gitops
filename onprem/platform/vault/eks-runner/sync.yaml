@@ -39,3 +39,21 @@ spec:
     type: Opaque
     transformation:
       excludeRaw: true
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: ghcr-pull-sync
+  namespace: infra-runner
+spec:
+  vaultAuthRef: ghcr-pull-sync
+  mount: devoops
+  type: kv-v2
+  path: onprem/infra-runner/ghcr-pull
+  refreshAfter: 60s
+  # create:false 는 기존 Secret 타입(kubernetes.io/dockerconfigjson)을 유지한다
+  destination:
+    create: false
+    name: ghcr-pull
+    transformation:
+      excludeRaw: true
