@@ -6,7 +6,7 @@ base 네트워크 + EKS를 켜고 끈다. 코드 · 이미지 · 실행 순서�
 | 앱 | 경로 | 내용 |
 |---|---|---|
 | `gpu-vault-eks-runner` | `onprem/platform/vault/eks-runner` | VaultConnection · VaultAuth · VaultStaticSecret → Secret `eks-runner-aws-identity` · `eks-runner-pfsense` |
-| `gpu-eks-switch` | `onprem/platform/eks-switch/overlays/onprem` | 웹 Deployment · Service, RBAC, Job 틀 ConfigMap. **수동 sync** |
+| `gpu-eks-switch` | `onprem/platform/eks-switch/overlays/onprem` | 웹 Deployment · Service(NodePort 30880), RBAC, Job 틀 ConfigMap. **수동 sync** |
 
 - 웹 SA `eks-switch`: infra-runner Job 생성 · 조회 · 로그, MultiKueueCluster 조회만. AWS · Vault 자격 증명 없음
 - Job SA `eks-runner`: cluster-admin (허브 등록 · 펜싱 · Vault 동기화 검사). Vault Kubernetes 인증 role `eks-runner` → `eks-credentials-sync`
@@ -28,8 +28,10 @@ base 네트워크 + EKS를 켜고 끈다. 코드 · 이미지 · 실행 순서�
 
 ## 쓰기
 
+- Tailscale(devoops가 172.30.0.0/24 서브넷 경로 광고) · 내부망에서 `http://172.30.0.21:30880` (워커 1~3 아무 IP, NodePort)
+- 인증 없음: tailnet · 내부망 · 클러스터 Pod 누구나 버튼을 누를 수 있다. 요청자는 노드 IP로 남는다
+
 ```bash
-kubectl -n infra-runner port-forward svc/eks-switch 8080:80   # http://localhost:8080
 kubectl -n infra-runner get jobs -l devoops.site/eks-switch=run
 kubectl -n infra-runner logs job/<이름> -c runner -f
 ```

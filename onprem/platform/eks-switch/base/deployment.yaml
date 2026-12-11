@@ -1,5 +1,5 @@
-# eks-switch 웹 (GPU-414): 버튼 → infra-runner에 실행 Job 1개. Ingress 없음 (port-forward · 내부망만)
-#   kubectl -n infra-runner port-forward svc/eks-switch 8080:80 → http://localhost:8080
+# eks-switch 웹 (GPU-414): 버튼 → infra-runner에 실행 Job 1개. Ingress 없음
+#   Tailscale · 내부망에서 http://172.30.0.21:30880 (아무 워커 IP, Service NodePort)
 # 웹과 Job은 같은 이미지(빌드한 IaC 커밋)를 쓴다: RUNNER_IMAGE는 overlay에서 이 컨테이너 이미지로 채운다
 apiVersion: apps/v1
 kind: Deployment
@@ -60,7 +60,9 @@ metadata:
   namespace: infra-runner
   labels: {app.kubernetes.io/name: eks-switch}
 spec:
-  type: ClusterIP
+  # Tailscale(devoops 서브넷 경로 172.30.0.0/24)에서 http://<워커 IP>:30880 으로 접속한다. 인증 없음:
+  # tailnet · 내부망 · 클러스터 Pod 누구나 버튼을 누를 수 있다 (GPU-414, 12/11 결정)
+  type: NodePort
   selector: {app.kubernetes.io/name: eks-switch}
   ports:
-  - {name: http, port: 80, targetPort: http}
+  - {name: http, port: 80, targetPort: http, nodePort: 30880}
