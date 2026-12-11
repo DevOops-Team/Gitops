@@ -8,6 +8,6 @@ resources:
 - app
 - rbac.yaml
 images:
-- digest: sha256:62faf2021877ab264debf6ec29cd0ed31f726487d2aa240eba3ba8eaa1ac5844
+- digest: sha256:6b981bdce502c65c6ebbb21f42d39b2f783f3d749d126072e04eeefeb0bf971a
   name: ghcr.io/devoops-team/backend
   newName: ghcr.io/devoops-team/backend
