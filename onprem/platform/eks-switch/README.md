@@ -22,8 +22,9 @@ base 네트워크 + EKS를 켜고 끈다. 코드 · 이미지 · 실행 순서�
 3. `gpu-foundation` sync → 네임스페이스 `infra-runner` (PSA restricted)
 4. 공개 CA Secret `infra-runner/vault-vm-ca`(key `ca.crt`): IaC ansible `configure-kubernetes-auth.yml`이 넣는다 (다른 네임스페이스와 같은 HA CA)
 5. `gpu-vault-eks-runner` sync → Secret 2개가 생겼는지 확인 (`kubectl -n infra-runner get secret`)
-6. IaC main 머지 후 CI가 올린 `ghcr.io/devoops-team/eks-switch:sha-<7자리>` digest를 `overlays/onprem` images에 넣고 replicas 0 줄을 지운다
-7. `gpu-eks-switch` sync
+6. 이미지 pull Secret `infra-runner/ghcr-pull`: platform 것을 복사해 만들고 Vault `onprem/infra-runner/ghcr-pull`(role `infra-runner-ghcr-pull-sync`)로 VSS가 인수한다
+7. IaC main 머지 후 CI가 올린 `ghcr.io/devoops-team/eks-switch:sha-<7자리>` digest를 `overlays/onprem` images에 넣는다
+8. `gpu-eks-switch` sync
 
 ## 쓰기
 

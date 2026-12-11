@@ -50,6 +50,27 @@ spec:
     role: eks-runner-pfsense-sync
     serviceAccount: eks-runner-pfsense-sync
 ---
+# 이미지 pull Secret ghcr-pull: platform/ghcr-pull을 복사해 먼저 만들고(12/11) VSS가 create:false로 인수한다 (ghcr-pull README와 같은 방식)
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ghcr-pull-sync
+  namespace: infra-runner
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: ghcr-pull-sync
+  namespace: infra-runner
+spec:
+  vaultConnectionRef: vault-vm
+  method: kubernetes
+  mount: onprem
+  kubernetes:
+    role: infra-runner-ghcr-pull-sync
+    serviceAccount: ghcr-pull-sync
+---
 # client JWT reviewer 방식: 이 인증 SA에 TokenReview create만 허용한다.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -74,4 +95,7 @@ subjects:
     namespace: infra-runner
   - kind: ServiceAccount
     name: eks-runner-pfsense-sync
+    namespace: infra-runner
+  - kind: ServiceAccount
+    name: ghcr-pull-sync
     namespace: infra-runner

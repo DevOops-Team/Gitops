@@ -17,6 +17,7 @@ spec:
       labels: {app.kubernetes.io/name: eks-switch, app.kubernetes.io/part-of: infra-runner}
     spec:
       serviceAccountName: eks-switch
+      imagePullSecrets: [{name: ghcr-pull}]   # eks-switch 이미지는 비공개 GHCR
       nodeSelector: {platform-worker: 'true'}
       securityContext:
         runAsNonRoot: true
