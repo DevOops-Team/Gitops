@@ -143,3 +143,19 @@ main 반영·Argo Sync 시 Pod 템플릿 변경으로 롤아웃한다. C Secret�
 
 미등록 워커가 seenClusters에 있으면 증거를 만들지 못하도록 실패하며 해당 워커를 무시하지 않는다.
 실제 토큰 발급·클러스터 Sync·EKS 왕복 시험은 이 코드 작성에서 수행하지 않았다.
+
+
+### VPN 단절 중 중단·정상화 후 재개 (GPU-220)
+
+운영 config.json은 vpn_hold.enabled=true, contracts_confirmed=true,
+stable_seconds=30을 명시한다. worker_stop_input.enabled=true와 Vault/VSO의
+A/B/C server·CA·token 필수 마운트를 함께 사용한다. 초기화 스크립트는 VPN 설정 누락·
+비활성화를 오류로 처리하여 코드의 off 기본값으로 조용히 돌아가지 않게 한다.
+
+명시적 management_path 단절은 세대 증가·HOLD로 실행 권한을 회수하며 워커의 자기
+펜싱으로 중단한다. 단절 중 RR/새 JobSet을 만들지 않는다. 유효한 정상화와 안정화 후
+워커 준비·기존 실행 종료 확인·ACK·체크포인트 복원·첫 step을 확인해 재개한다.
+관리 경로가 복구됐다는 신호만으로 종료 증거를 대신하거나 중복 실행하지 않는다.
+
+main 병합·Argo Sync 및 새 Pod의 생성된 런타임 설정을 확인한 뒤 운영 활성화 완료로
+판단한다. 이 설정 변경 자체는 실제 VPN 장애 주입·워커 종료 시험을 수행하지 않는다.

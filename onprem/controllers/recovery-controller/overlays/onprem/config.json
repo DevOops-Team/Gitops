@@ -62,5 +62,10 @@
     "request_topic": "recovery.evidence.request",
     "result_topic": "recovery.evidence.result",
     "snapshot_seconds": 30
+  },
+  "vpn_hold": {
+    "enabled": true,
+    "contracts_confirmed": true,
+    "stable_seconds": 30
   }
 }
