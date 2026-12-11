@@ -25,6 +25,6 @@ patches:
     kind: Deployment
     name: frontend
 images:
-- digest: sha256:3ab75b77079131e472ea1e0b829e85707748012a2ced3bcd51e8d1bfe63aae32
+- digest: sha256:5505eb9c13b9e5b6608b834342c29fd77c977727e54e2fc53db2ef97b137e58e
   name: ghcr.io/devoops-team/frontend
   newName: ghcr.io/devoops-team/frontend
