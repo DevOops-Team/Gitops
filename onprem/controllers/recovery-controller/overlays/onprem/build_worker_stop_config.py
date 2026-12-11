@@ -25,6 +25,9 @@ def build(template, credential_root):
                                 token_file=str(folder / 'token'))
     if config.get('worker_stop_input') != {'enabled': True}:
         raise ValueError('worker_stop_input template must explicitly enable the input')
+    vpn = config.get('vpn_hold', {})
+    if vpn.get('enabled') is not True or vpn.get('contracts_confirmed') is not True:
+        raise ValueError('vpn_hold must explicitly enable stop and resume with confirmed contracts')
     config['worker_stop_input']['workers'] = workers
     return config
 

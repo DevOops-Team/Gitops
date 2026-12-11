@@ -15,7 +15,7 @@ spec.loader.exec_module(module)
 class WorkerStopConfigTests(unittest.TestCase):
     def prepare(self, root, clusters=('eks-a', 'eks-b', 'eks-c')):
         template = root / 'config.json'
-        template.write_text(json.dumps({'mode': 'execute', 'worker_stop_input': {'enabled': True}}))
+        template.write_text(json.dumps({'mode': 'execute', 'worker_stop_input': {'enabled': True}, 'vpn_hold': {'enabled':True,'contracts_confirmed':True,'stable_seconds':30}}))
         for cluster in clusters:
             folder = root / cluster
             folder.mkdir()
@@ -23,6 +23,19 @@ class WorkerStopConfigTests(unittest.TestCase):
             (folder / 'token').write_text(f'{cluster}-secret-value')
             (folder / 'ca.crt').write_text('mock-ca')
         return template
+
+    @patch.object(module.ssl, 'create_default_context')
+    def test_vpn_cannot_silently_default_off(self, tls):
+        for vpn in (None, {'enabled': False}, {'enabled': True, 'contracts_confirmed': False}):
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                template = self.prepare(root)
+                config = json.loads(template.read_text())
+                if vpn is None: config.pop('vpn_hold')
+                else: config['vpn_hold'] = vpn
+                template.write_text(json.dumps(config))
+                with self.assertRaisesRegex(ValueError, 'vpn_hold'):
+                    module.build(template, root)
 
     @patch.object(module.ssl, 'create_default_context')
     def test_runtime_config_uses_exact_worker_paths_without_token_values(self, tls):
