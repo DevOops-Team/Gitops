@@ -13,6 +13,7 @@ spec:
       labels: {app.kubernetes.io/name: eks-switch-run}
     spec:
       serviceAccountName: eks-runner
+      imagePullSecrets: [{name: ghcr-pull}]   # eks-switch · aws-signing-helper 모두 비공개 GHCR
       restartPolicy: Never
       nodeSelector: {platform-worker: 'true'}
       securityContext:
