@@ -1,0 +1,77 @@
+# GPU-414 eks-switch 실행 Job이 받을 Secret 두 개의 Vault 인증.
+# 공개 CA Secret vault-vm-ca (key ca.crt)는 IaC bootstrap(ansible vault-kubernetes-auth)에서 infra-runner에 준비한다.
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultConnection
+metadata:
+  name: vault-vm
+  namespace: infra-runner
+spec:
+  address: https://vault.devoops.internal:8200
+  skipTLSVerify: false
+  caCertSecretRef: vault-vm-ca
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eks-runner-aws-identity-sync
+  namespace: infra-runner
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: eks-runner-aws-identity-sync
+  namespace: infra-runner
+spec:
+  vaultConnectionRef: vault-vm
+  method: kubernetes
+  mount: onprem
+  kubernetes:
+    role: eks-runner-aws-identity-sync
+    serviceAccount: eks-runner-aws-identity-sync
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: eks-runner-pfsense-sync
+  namespace: infra-runner
+automountServiceAccountToken: false
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: eks-runner-pfsense-sync
+  namespace: infra-runner
+spec:
+  vaultConnectionRef: vault-vm
+  method: kubernetes
+  mount: onprem
+  kubernetes:
+    role: eks-runner-pfsense-sync
+    serviceAccount: eks-runner-pfsense-sync
+---
+# client JWT reviewer 방식: 이 인증 SA에 TokenReview create만 허용한다.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: vault-eks-runner-tokenreview
+rules:
+  - apiGroups: [authentication.k8s.io]
+    resources: [tokenreviews]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vault-eks-runner-tokenreview
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: vault-eks-runner-tokenreview
+subjects:
+  - kind: ServiceAccount
+    name: eks-runner-aws-identity-sync
+    namespace: infra-runner
+  - kind: ServiceAccount
+    name: eks-runner-pfsense-sync
+    namespace: infra-runner
