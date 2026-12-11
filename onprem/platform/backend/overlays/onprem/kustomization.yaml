@@ -11,18 +11,18 @@ images:
   name: ghcr.io/devoops-team/aws-signing-helper
   newName: ghcr.io/devoops-team/aws-signing-helper
   newTag: 1.1.0
-- digest: sha256:deef57908a87727ffc7acde1b2f0d9677e0eb204d76162a1697cb19059adb5ab
+- digest: sha256:3e49df0cc7dbfc4fe00eefa7d3d37cb66c8bf25afb622de7c632c85302e064b7
   name: ghcr.io/devoops-team/backend
   newName: ghcr.io/devoops-team/backend
-  newTag: 1.32.0
+  newTag: 1.34.0
 - digest: sha256:de8e2b4ba71cbbbdac5598e18a03adf6988f216d5d3bb3b1b8761c333a22e1fb
   name: ghcr.io/devoops-team/checkpoint
   newName: 947027666399.dkr.ecr.us-east-2.amazonaws.com/ghcr/devoops-team/checkpoint
   newTag: 1.25.0
-- digest: sha256:ffc8a1b1ce112455906df03faada30c18f709f8c4f4db7516ac6063e9acd2302
+- digest: sha256:164e28d50b7f38392aa114ce6cea859f69678b40958369b9602e2d3c51c8dfb3
   name: ghcr.io/devoops-team/trainer
   newName: 947027666399.dkr.ecr.us-east-2.amazonaws.com/ghcr/devoops-team/trainer
-  newTag: 1.26.0
+  newTag: 1.26.1
 patches:
 - path: hold-control.patch.yaml
 - path: operator-auth.patch.yaml
