@@ -26,3 +26,11 @@ images:
 patches:
 - path: hold-control.patch.yaml
 - path: operator-auth.patch.yaml
+- patch: |
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: backend-config
+      namespace: platform
+    data:
+      LOKI_URL: http://172.30.0.35:3100
