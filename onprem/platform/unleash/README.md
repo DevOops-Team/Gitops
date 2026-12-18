@@ -17,7 +17,7 @@ Confluence [ADR-55](https://devoops-team.atlassian.net/wiki/spaces/GPUF/pages/61
 
 | 항목 | 값 |
 |---|---|
-| 이미지 | `unleashorg/unleash-server:8.4.0` (digest 고정, `overlays/onprem`) |
+| 이미지 | `ghcr.io/devoops-team/unleash-server:8.4.0` (digest 고정, `overlays/onprem`). 공식 `unleashorg/unleash-server`의 GHCR 복사본, `ghcr-pull`로 받는다 |
 | DB | db VM `172.30.0.50:5432`, DB · 계정 `unleash` (gpuf_data와 분리). pg_hba는 워커 172.30.0.21~23만 |
 | Secret | `platform/unleash`: `database-password` · `admin-password` · `backend-api-token`. **Git에 없음** — 12/18 kubectl로 생성, Vault KV → VSO 이전은 후속 |
 | 관리자 | `UNLEASH_DEFAULT_ADMIN_USERNAME=admin`. 사용자가 하나도 없을 때(최초 기동)만 만들어진다. 이후 비밀번호 변경은 화면에서 |
@@ -34,7 +34,16 @@ Confluence [ADR-55](https://devoops-team.atlassian.net/wiki/spaces/GPUF/pages/61
 
 ## 올리기 · 되돌리기
 
-- 업그레이드: `overlays/onprem`의 태그와 digest를 함께 바꾸는 PR → 수동 sync. 기동 때 DB 마이그레이션을 스스로 한다 (Recreate)
+- 업그레이드: 새 버전을 GHCR로 복사한 뒤 `overlays/onprem`의 태그와 digest를 함께 바꾸는 PR → 수동 sync. 기동 때 DB 마이그레이션을 스스로 한다 (Recreate)
+  ```bash
+  # 원본 digest는 Docker Hub에서 확인해 고정한다. write:packages 권한으로 ghcr.io에 로그인한 뒤
+  docker buildx imagetools create \
+    --annotation "index:org.opencontainers.image.source=https://github.com/DevOops-Team/Gitops" \
+    --annotation "index:org.opencontainers.image.description=Mirror of unleashorg/unleash-server:<버전> (<원본 digest>)" \
+    -t ghcr.io/devoops-team/unleash-server:<버전> docker.io/unleashorg/unleash-server@<원본 digest>
+  docker buildx imagetools inspect ghcr.io/devoops-team/unleash-server:<버전>   # 이 Digest를 overlay에 쓴다
+  ```
+  source annotation이 패키지를 Gitops 레포에 연결해 `ghcr-pull`이 받을 수 있다
 - 되돌리기 전에 DB 백업: 마이그레이션은 앞으로만 간다
 
 ```bash
