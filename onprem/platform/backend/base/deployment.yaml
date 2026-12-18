@@ -119,6 +119,15 @@ spec:
         - name: UNLEASH_API_TOKEN
           valueFrom:
             secretKeyRef: {name: unleash, key: backend-api-token, optional: true}
+        # Admin 「복구 판단 기준」 페이지 (GPU-438): Unleash Editor 사용자 admin-page의 개인 토큰으로 플래그를 바꾼다.
+        # 운영자 인증(/api/admin/) 뒤에서만 쓴다. 토큰이 없으면 페이지가 비활성으로 보인다
+        - name: UNLEASH_ADMIN_URL
+          value: http://unleash.platform.svc:4242
+        - name: UNLEASH_UI_URL
+          value: http://172.30.0.21:30881
+        - name: UNLEASH_ADMIN_TOKEN
+          valueFrom:
+            secretKeyRef: {name: unleash, key: admin-api-token, optional: true}
         envFrom:
         # AWS_REGION · FENCING_TABLE · KAFKA_BOOTSTRAP · KAFKA_TOPIC_LIFECYCLE · PGHOST 등 (S3_BUCKET · PGPASSWORD는 위 env, Secret)
         - configMapRef:
