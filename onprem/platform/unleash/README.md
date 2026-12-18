@@ -22,6 +22,7 @@ Confluence [ADR-55](https://devoops-team.atlassian.net/wiki/spaces/GPUF/pages/61
 | Secret | `platform/unleash`: `database-password` · `admin-password` · `backend-api-token`. **Git에 없음** — 12/18 kubectl로 생성, Vault KV → VSO 이전은 후속 |
 | 관리자 | `UNLEASH_DEFAULT_ADMIN_USERNAME=admin`. 사용자가 하나도 없을 때(최초 기동)만 만들어진다. 이후 비밀번호 변경은 화면에서 |
 | API 토큰 | `INIT_BACKEND_API_TOKENS`로 기동 때 등록 (`default:production.<비밀>`) |
+| Admin 페이지 토큰 | Editor 사용자 `admin-page`의 개인 토큰 → Secret 키 `admin-api-token` → Backend `UNLEASH_ADMIN_TOKEN` (GPU-438). 플래그만 바꿀 수 있고 사용자 · 토큰 관리는 못 한다. 이벤트 로그에 `admin-page`로 남는다. 12/18 생성 |
 | 외부 통신 | `CHECK_VERSION=false` · `SEND_TELEMETRY=false` |
 
 ## 처음 올리는 순서 (12/18 완료분 표시)
@@ -31,6 +32,14 @@ Confluence [ADR-55](https://devoops-team.atlassian.net/wiki/spaces/GPUF/pages/61
 2. Secret `platform/unleash` (완료 12/18, kubectl)
 3. main 머지 → `gpu-unleash` 수동 sync
 4. 화면 접속 → Configure → Context fields에 `ffTest`, `jobId`(Stickiness 켬) 추가 (ADR-55 7절)
+
+## Admin 페이지 토큰 다시 만들기 (DB를 새로 만든 경우)
+
+개인 토큰은 `INIT_*_API_TOKENS`로 만들 수 없다. `INIT_BACKEND_API_TOKENS`는 DB에 토큰이 하나도 없을 때만 적용된다.
+
+1. admin으로 로그인 → Users → New user: `admin-page`, 역할 Editor, 비밀번호는 임의
+2. `admin-page`로 로그인 → 프로필 → Personal API tokens → 새 토큰 (만료 2099-12-31)
+3. `kubectl -n platform patch secret unleash`로 `admin-api-token`에 넣고 Backend를 재시작한다 (값은 stdin으로만)
 
 ## 올리기 · 되돌리기
 
