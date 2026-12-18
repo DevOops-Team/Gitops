@@ -2,8 +2,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - ../../base
-# Docker Hub 공식 이미지. 올릴 때는 태그와 digest(멀티 아키 index)를 함께 바꾸고 수동 sync (ADR-55)
+# 공식 이미지 unleashorg/unleash-server를 GHCR로 복사해 쓴다 (Docker Hub 다운로드 제한 · 장애를 피함, ADR-55).
+# 복사본은 원본 index(sha256:f618b247…81b5e)에 출처 annotation만 붙여 index digest가 다르고,
+# 아키텍처별 이미지는 원본과 같다 (amd64 sha256:b20e201e…). 복사 · 올리는 방법은 README.
 images:
 - name: unleashorg/unleash-server
+  newName: ghcr.io/devoops-team/unleash-server
   newTag: 8.4.0
-  digest: sha256:f618b247ef7d85ba7fc3ea93ae0dd34ef44bf6cb574c7e3e7e58c6c975781b5e
+  digest: sha256:930d68fc372d04c8c03bad8cbe59cc88177ab861028f3a3128b50f2e87f208ab

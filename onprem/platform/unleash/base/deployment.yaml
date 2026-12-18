@@ -20,6 +20,7 @@ spec:
       labels: {app.kubernetes.io/name: unleash, app.kubernetes.io/part-of: feature-flags}
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets: [{name: ghcr-pull}]   # GHCR 복사본은 비공개 패키지 (Gitops 레포에 연결)
       nodeSelector: {platform-worker: 'true'}
       securityContext:
         runAsNonRoot: true
