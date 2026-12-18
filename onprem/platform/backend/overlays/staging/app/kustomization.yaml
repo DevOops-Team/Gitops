@@ -62,3 +62,9 @@ patches:
               $patch: delete
             - name: UNLEASH_API_TOKEN
               $patch: delete
+            - name: UNLEASH_ADMIN_URL
+              $patch: delete
+            - name: UNLEASH_UI_URL
+              $patch: delete
+            - name: UNLEASH_ADMIN_TOKEN
+              $patch: delete
