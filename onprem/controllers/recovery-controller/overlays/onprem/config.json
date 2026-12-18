@@ -16,6 +16,15 @@
   "reconcile_seconds": 5,
   "straggler_auto_migration_enabled": true,
   "dispatcher_capacity_url": "http://dispatcher-capacity.platform.svc:8081/v1/recovery-capacity",
+  "feature_flags": {
+    "url": "http://unleash.platform.svc:4242/api",
+    "app_name": "recovery-controller",
+    "refresh_seconds": 15
+  },
+  "straggler_candidate": {
+    "min_duration_seconds": 120,
+    "min_gain_seconds": 1
+  },
   "watchdog": {
     "enabled": false
   },

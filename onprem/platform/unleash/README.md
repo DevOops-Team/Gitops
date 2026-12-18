@@ -1,0 +1,43 @@
+# unleash — 복구 판단 기준 피처 플래그 (ADR-55, GPU-437)
+
+복구 컨트롤러의 장애 판단 기준(기존 · 신규)을 작업마다 배정하는 Unleash 서버. 플래그 규칙 · 폐기 기준 · 화면 조작은
+Confluence [ADR-55](https://devoops-team.atlassian.net/wiki/spaces/GPUF/pages/61898754)가 원본이다.
+
+| 앱 | 경로 | 내용 |
+|---|---|---|
+| `gpu-unleash` | `onprem/platform/unleash/overlays/onprem` | Deployment · Service(NodePort 30881). **수동 sync** |
+
+## 쓰기
+
+- 화면: Tailscale(devoops가 172.30.0.0/24 경로 광고) · 내부망에서 `http://172.30.0.21:30881` (워커 1~3 아무 IP) → `admin` 로그인
+- SDK(복구 컨트롤러 · Backend): `http://unleash.platform.svc:4242/api`, 토큰은 Secret `platform/unleash`의 `backend-api-token`
+- 플래그 설정은 db VM의 `unleash` DB에 있다. Pod를 다시 띄워도 유지된다
+
+## 구성
+
+| 항목 | 값 |
+|---|---|
+| 이미지 | `unleashorg/unleash-server:8.4.0` (digest 고정, `overlays/onprem`) |
+| DB | db VM `172.30.0.50:5432`, DB · 계정 `unleash` (gpuf_data와 분리). pg_hba는 워커 172.30.0.21~23만 |
+| Secret | `platform/unleash`: `database-password` · `admin-password` · `backend-api-token`. **Git에 없음** — 12/18 kubectl로 생성, Vault KV → VSO 이전은 후속 |
+| 관리자 | `UNLEASH_DEFAULT_ADMIN_USERNAME=admin`. 사용자가 하나도 없을 때(최초 기동)만 만들어진다. 이후 비밀번호 변경은 화면에서 |
+| API 토큰 | `INIT_BACKEND_API_TOKENS`로 기동 때 등록 (`default:production.<비밀>`) |
+| 외부 통신 | `CHECK_VERSION=false` · `SEND_TELEMETRY=false` |
+
+## 처음 올리는 순서 (12/18 완료분 표시)
+
+1. db VM (완료 12/18): `unleash` 역할 · DB(소유자 unleash, PUBLIC 접속 회수), pg_hba 3줄 추가 + reload.
+   백업 `/etc/postgresql/16/main/pg_hba.conf.bak-20261218-unleash`. 복제본(.51 · .52) pg_hba에는 아직 없음 — 승격 시 추가 필요
+2. Secret `platform/unleash` (완료 12/18, kubectl)
+3. main 머지 → `gpu-unleash` 수동 sync
+4. 화면 접속 → Configure → Context fields에 `ffTest`, `jobId`(Stickiness 켬) 추가 (ADR-55 7절)
+
+## 올리기 · 되돌리기
+
+- 업그레이드: `overlays/onprem`의 태그와 digest를 함께 바꾸는 PR → 수동 sync. 기동 때 DB 마이그레이션을 스스로 한다 (Recreate)
+- 되돌리기 전에 DB 백업: 마이그레이션은 앞으로만 간다
+
+```bash
+kubectl -n platform get deploy,svc,pod -l app.kubernetes.io/name=unleash
+kubectl -n platform logs deploy/unleash
+```
