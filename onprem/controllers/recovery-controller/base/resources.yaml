@@ -169,6 +169,9 @@ spec:
         - {name: AWS_REGION, value: us-east-2}
         - {name: PYTHONDONTWRITEBYTECODE, value: '1'}
         - {name: PYTHONUNBUFFERED, value: '1'}
+        # ADR-55: 장애 판단 기준 플래그(Unleash) Backend 토큰. 없으면 모든 판단이 기존 기준(baseline)
+        - name: UNLEASH_API_TOKEN
+          valueFrom: {secretKeyRef: {name: unleash, key: backend-api-token, optional: true}}
         envFrom:                 # KAFKA_CLIENT_CONFIG_JSON (Kafka 인증). Kafka 모드에서만 필요
         - secretRef: {name: recovery-controller-credentials, optional: true}
         securityContext:

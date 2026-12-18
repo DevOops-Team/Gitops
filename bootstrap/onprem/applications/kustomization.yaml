@@ -68,3 +68,4 @@ resources:
 - gpu-monitoring-vault-mimir-s3-cert.yaml
 - gpu-monitoring-vault-site-evidence-cert.yaml
 - gpu-eks-switch.yaml          # GPU-414 내부망 EKS 켜기 · 끄기 웹 (수동 sync)
+- gpu-unleash.yaml            # GPU-437 Unleash 피처 플래그 (ADR-55, NodePort 30881, 수동 sync)
