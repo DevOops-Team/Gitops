@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../../base
+# Docker Hub 공식 이미지. 올릴 때는 태그와 digest(멀티 아키 index)를 함께 바꾸고 수동 sync (ADR-55)
+images:
+- name: unleashorg/unleash-server
+  newTag: 8.4.0
+  digest: sha256:f618b247ef7d85ba7fc3ea93ae0dd34ef44bf6cb574c7e3e7e58c6c975781b5e

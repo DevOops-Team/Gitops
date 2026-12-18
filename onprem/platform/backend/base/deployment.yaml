@@ -112,6 +112,13 @@ spec:
         # 학습 JobSet의 trainer 이미지 (Data 레포 trainer/, 학습 환경만 — train.py는 사용자 것, ADR-35). Data CI 배포 봇이 overlay images에 digest를 넣는다 (GPU-154)
         - name: TRAINER_IMAGE
           value: ghcr.io/devoops-team/trainer
+        # 잡 상세 「복구 판단 기준」 (ADR-55 · GPU-437): 복구 컨트롤러와 같은 Unleash 플래그를 읽기 전용 Backend 토큰으로 평가한다.
+        # 토큰은 Secret platform/unleash (kubectl로 생성, Git에 없음). 없으면 Backend는 모든 기준을 baseline으로 보여 준다
+        - name: UNLEASH_URL
+          value: http://unleash.platform.svc:4242/api
+        - name: UNLEASH_API_TOKEN
+          valueFrom:
+            secretKeyRef: {name: unleash, key: backend-api-token, optional: true}
         envFrom:
         # AWS_REGION · FENCING_TABLE · KAFKA_BOOTSTRAP · KAFKA_TOPIC_LIFECYCLE · PGHOST 등 (S3_BUCKET · PGPASSWORD는 위 env, Secret)
         - configMapRef:
