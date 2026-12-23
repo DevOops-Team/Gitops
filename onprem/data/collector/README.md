@@ -1,7 +1,7 @@
 # collector (수집기)
 
 관리 클러스터 `data-system/collector`, Pod 1개. 로직은 Data `collector/`(김현수), 배포는 여기서 한다 (GPU-178).
-Kafka 토픽 6개(`base/collector.env`의 `KAFKA_TOPICS`)를 읽어 데이터 DB(`172.30.0.50`, `gpuf_data`)의 `data` 스키마에 저장한다.
+Kafka 토픽 6개(`base/collector.env`의 `KAFKA_TOPICS`)를 읽어 데이터 DB(VIP `172.30.0.49`, `gpuf_data`)의 `data` 스키마에 저장한다.
 
 설정은 `base/collector.env` → kustomize `configMapGenerator`로 configmap `collector-<내용 해시>`를 만든다 (GPU-389).
 값을 바꾸면 이름이 바뀌고 Deployment의 `configMapRef`도 따라 바뀌므로 ArgoCD 동기화만으로 수집기가 다시 뜬다 (`rollout restart` 필요 없음).

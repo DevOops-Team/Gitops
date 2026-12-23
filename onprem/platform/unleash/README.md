@@ -18,7 +18,7 @@ Confluence [ADR-55](https://devoops-team.atlassian.net/wiki/spaces/GPUF/pages/61
 | 항목 | 값 |
 |---|---|
 | 이미지 | `ghcr.io/devoops-team/unleash-server:8.4.0` (digest 고정, `overlays/onprem`). 공식 `unleashorg/unleash-server`의 GHCR 복사본, `ghcr-pull`로 받는다 |
-| DB | db VM `172.30.0.50:5432`, DB · 계정 `unleash` (gpuf_data와 분리). pg_hba는 워커 172.30.0.21~23만 |
+| DB | DB VIP `172.30.0.49:5432`(Patroni 리더, GPU-436), DB · 계정 `unleash` (gpuf_data와 분리). pg_hba는 워커 172.30.0.21~23만 |
 | Secret | `platform/unleash`: `database-password` · `admin-password` · `backend-api-token`. **Git에 없음** — 12/18 kubectl로 생성, Vault KV → VSO 이전은 후속 |
 | 관리자 | `UNLEASH_DEFAULT_ADMIN_USERNAME=admin`. 사용자가 하나도 없을 때(최초 기동)만 만들어진다. 이후 비밀번호 변경은 화면에서 |
 | API 토큰 | `INIT_BACKEND_API_TOKENS`로 기동 때 등록 (`default:production.<비밀>`) |
@@ -28,7 +28,7 @@ Confluence [ADR-55](https://devoops-team.atlassian.net/wiki/spaces/GPUF/pages/61
 ## 처음 올리는 순서 (12/18 완료분 표시)
 
 1. db VM (완료 12/18): `unleash` 역할 · DB(소유자 unleash, PUBLIC 접속 회수), pg_hba 3줄 추가 + reload.
-   백업 `/etc/postgresql/16/main/pg_hba.conf.bak-20261218-unleash`. 복제본(.51 · .52) pg_hba에는 아직 없음 — 승격 시 추가 필요
+   백업 `/etc/postgresql/16/main/pg_hba.conf.bak-20261218-unleash`. 12/24 GPU-436: db1~3 Patroni 설정(`/etc/patroni/config.yml`)에 옮김
 2. Secret `platform/unleash` (완료 12/18, kubectl)
 3. main 머지 → `gpu-unleash` 수동 sync
 4. 화면 접속 → Configure → Context fields에 `ffTest`, `jobId`(Stickiness 켬) 추가 (ADR-55 7절)
