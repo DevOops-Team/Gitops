@@ -31,7 +31,7 @@ spec:
       - name: unleash
         image: unleashorg/unleash-server   # 태그 · digest는 overlays/onprem images:
         env:
-        - {name: DATABASE_HOST, value: 172.30.0.50}
+        - {name: DATABASE_HOST, value: 172.30.0.49}   # DB VIP (GPU-436)
         - {name: DATABASE_PORT, value: '5432'}
         - {name: DATABASE_NAME, value: unleash}
         - {name: DATABASE_USERNAME, value: unleash}
