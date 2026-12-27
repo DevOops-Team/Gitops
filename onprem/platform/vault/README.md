@@ -1,3 +1,12 @@
+# Backend 비밀번호 교체 예외 — GPU-446
+
+`backend-db`와 `backend-operator-db`는 Database secrets engine의 static role을
+VaultDynamicSecret으로 읽는다. 교체 주기는 7일이며 VSO는 Vault가 알려주는 다음 교체
+시각에 맞춰 값을 읽고 Secret 변경 시 Backend를 자동 재시작한다. 정적 DB 계정은
+`refreshAfter:30s`만으로 30초 조회를 보장하지 않는다. 기존 KV 원본은 원복용 이전 값이므로 현재 비밀번호로
+사용하지 않는다. [이관·운영 설명](backend-db/ROTATION.md)을 먼저 확인한다.
+나머지 대상의 KV 동기화 및 아래 초기 구축 기록과 구분한다.
+
 # 외부 Vault VM + VSO 공통 설정 (GPU-241)
 
 ## 현재 진행 상황 — 2026-11-23

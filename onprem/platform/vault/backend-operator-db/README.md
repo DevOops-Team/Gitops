@@ -1,3 +1,12 @@
+# GPU-446: 7일 주기 DB 비밀번호 교체
+
+현재 매니페스트는 KV 복사 대신 `database-backend/static-creds/backend-operator-db`를
+읽는 VaultDynamicSecret이다. 계정은 `backend_auth` 그대로이며 비밀번호만 7일마다
+교체한다. 전환·원복은 IaC `scripts/vault/README.md`와 인접 backend-db의
+[ROTATION.md](../backend-db/ROTATION.md)를 따른다. 아래 KV 설명은 초기 구축 기록이며,
+현재 DB 비밀번호의 원본은 Database secrets engine이다. 기존 KV 버전은 원복용으로
+유지하고 현재 값이라고 안내하지 않는다.
+
 # Backend operator authentication database (GPU-384)
 
 `/login` uses Backend PostgreSQL sessions, not the old HOLD Basic-auth file.
