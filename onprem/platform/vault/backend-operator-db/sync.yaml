@@ -1,16 +1,19 @@
 apiVersion: secrets.hashicorp.com/v1beta1
-kind: VaultStaticSecret
+kind: VaultDynamicSecret
 metadata:
   name: backend-operator-db-sync
   namespace: platform
 spec:
   vaultAuthRef: backend-operator-db-sync
-  mount: devoops
-  type: kv-v2
-  path: onprem/platform/backend-operator-db
-  refreshAfter: 60s
+  mount: database-backend
+  path: static-creds/backend-operator-db
+  allowStaticCreds: true
+  refreshAfter: 30s
+  rolloutRestartTargets:
+    - kind: Deployment
+      name: backend
   destination:
-    create: true
+    create: false
     overwrite: false
     name: backend-operator-db
     type: Opaque
@@ -19,4 +22,4 @@ spec:
       excludes: [".*"]
       templates:
         OPERATOR_DATABASE_URL:
-          text: '{{ get .Secrets "OPERATOR_DATABASE_URL" }}'
+          text: '{{ printf "postgresql://backend_auth:%s@172.30.0.49:5432/gpuf_data?sslmode=require" (get .Secrets "password" | urlquery) }}'

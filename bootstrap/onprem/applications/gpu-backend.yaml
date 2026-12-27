@@ -7,6 +7,13 @@ metadata:
     argocd.argoproj.io/sync-wave: '0'
 spec:
   project: gpu-platform
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: backend
+      namespace: platform
+      jsonPointers:
+        - /spec/template/metadata/annotations/vso.secrets.hashicorp.com~1restartedAt
   destination:
     server: https://kubernetes.default.svc
     namespace: platform

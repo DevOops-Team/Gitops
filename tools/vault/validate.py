@@ -60,6 +60,23 @@ def main():
             assert doc['spec']['address'] == 'https://vault.devoops.internal:8200'
             assert doc['spec']['skipTLSVerify'] is False
             assert doc['spec']['caCertSecretRef'] == 'vault-vm-ca'
+        if doc['kind'] == 'VaultDynamicSecret':
+            name = doc['metadata']['name']
+            assert name in ('backend-db-sync', 'backend-operator-db-sync')
+            secret = name.removesuffix('-sync')
+            assert doc['metadata']['namespace'] == 'platform'
+            assert doc['spec']['vaultAuthRef'] == name
+            assert doc['spec']['mount'] == 'database-backend'
+            assert doc['spec']['path'] == 'static-creds/' + secret
+            assert doc['spec']['allowStaticCreds'] is True
+            assert doc['spec']['refreshAfter'] == '30s'
+            assert doc['spec']['rolloutRestartTargets'] == [{'kind': 'Deployment', 'name': 'backend'}]
+            assert doc['spec']['destination']['create'] is False
+            assert doc['spec']['destination']['name'] == secret
+            transform = doc['spec']['destination']['transformation']
+            assert transform['excludeRaw'] is True and transform['excludes'] == ['.*']
+            key = 'PGPASSWORD' if secret == 'backend-db' else 'OPERATOR_DATABASE_URL'
+            assert set(transform['templates']) == {key}
         if doc['kind'] == 'VaultStaticSecret':
             if doc['metadata']['name'] == 'hold-operator-sync':
                 assert doc['metadata']['namespace'] == 'platform'
@@ -99,6 +116,10 @@ def main():
         assert doc['kind'] not in ['Secret', 'Deployment', 'StatefulSet']
         if doc['kind'] == 'ClusterRole':
             assert doc['rules'] == [{'apiGroups': ['authentication.k8s.io'], 'resources': ['tokenreviews'], 'verbs': ['create']}]
+    assert {d['metadata']['name'] for d in docs if d['kind'] == 'VaultDynamicSecret'} == {'backend-db-sync', 'backend-operator-db-sync'}
+    backend_app = yaml.safe_load((ROOT / 'bootstrap/onprem/applications/gpu-backend.yaml').read_text())
+    assert {'group': 'apps', 'kind': 'Deployment', 'name': 'backend', 'namespace': 'platform',
+            'jsonPointers': ['/spec/template/metadata/annotations/vso.secrets.hashicorp.com~1restartedAt']} in backend_app['spec']['ignoreDifferences']
     cloudflare = [doc for doc in docs if doc['kind'] == 'VaultStaticSecret'
                   and doc['metadata']['name'] == 'cloudflare-dns-sync']
     assert len(cloudflare) == 1
