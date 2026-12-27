@@ -1,3 +1,3 @@
-path "devoops/data/onprem/platform/backend-operator-db" {
+path "database-backend/static-creds/backend-operator-db" {
   capabilities = ["read"]
 }
